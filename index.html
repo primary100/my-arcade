@@ -5,16 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>내 작품 포트폴리오</title>
   <link rel="stylesheet" href="site.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Ubuntu+Mono:wght@700&display=swap">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="has-topnav">
 
-  <!-- 공통 메뉴 (모든 페이지 동일) -->
-  <nav class="topnav">
+  <!-- 공통 메뉴 (모든 페이지 동일한 항목) -->
+  <nav class="topnav" id="topnav">
     <div class="inner">
-      <a class="logo" href="#about">🌱 <span class="full">내 작품 포트폴리오</span></a>
-      <ul class="menu">
+      <a class="logo" href="#about">
+        <span class="logo-mark" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>
+        </span>
+        <span class="full">내 작품 포트폴리오</span>
+      </a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <ul class="menu" id="menu">
         <li><a href="#about" aria-current="page">홈</a></li>
         <li><a href="my-arcade/game.html">벽돌깨기</a></li>
         <li><a href="my-arcade/home-3d.html">우리 집 3D</a></li>
@@ -29,64 +40,177 @@
 
     <!-- 내 소개 -->
     <section id="about" class="hero">
-      <div class="avatar">🌱</div>
-      <div class="name">홍길동 · 마케팅팀 직장인</div>
-      <h1>코드는 몰라도,<br>AI와 함께 만들어 봤어요</h1>
-      <p>Claude와 대화하면서 게임과 3D 공간을 하나씩 만들어 보고 있어요. 아래 작품 카드를 누르면 바로 실행해 볼 수 있습니다.</p>
-      <div class="tags">
-        <span>⚙️ 업무 자동화</span>
-        <span>💬 AI 활용</span>
-        <span>🎮 웹 게임</span>
-        <span>🧊 3D (Three.js)</span>
+      <div class="avatar" aria-hidden="true">
+        <span>
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>
+        </span>
       </div>
+      <div class="name">홍길동 · 마케팅팀 직장인</div>
+      <h1>코드는 몰라도, AI와 함께 만들어 봤어요</h1>
+      <p>마케팅팀에서 일하면서 Claude와 대화를 나누며 하나씩 만들어 본 웹 게임과 3D 작업들입니다. 별도 설치 없이 아래 카드를 눌러 오락실처럼 바로 플레이해 보세요.</p>
+      <div class="tags">
+        <span>업무 자동화</span>
+        <span>AI 활용</span>
+        <span>웹 게임</span>
+        <span>3D</span>
+      </div>
+      <a class="btn btn-cta" href="#works">
+        작품 구경하기
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+      </a>
     </section>
 
     <!-- 작품 카드 -->
     <section id="works">
-      <h2 class="section-title">작품</h2>
-      <p class="section-sub">지금까지 만든 작품 3개예요.</p>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Arcade Collection</p>
+          <h2 class="section-title">플레이 가능한 작품들</h2>
+        </div>
+        <p class="section-meta">
+          <span class="meta-text">카드를 누르면 바로 실행됩니다</span>
+          <span class="count-badge" id="workCount" aria-label="작품 9개">9</span>
+        </p>
+      </div>
 
       <div class="cards">
         <a class="card" href="my-arcade/game.html">
-          <div class="thumb t-game">
-            <div class="bricks" id="bricks"></div>
-            <div class="paddle"></div>
-            <span class="emoji">🧱</span>
+          <div class="thumb t-brick">
+            <div class="art">
+              <div class="bricks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="ball"></span>
+              <span class="paddle"></span>
+            </div>
           </div>
           <div class="card-body">
-            <span class="badge">2D 게임</span>
+            <span class="badge b-cyan">2D 게임</span>
             <h3>벽돌깨기</h3>
-            <p>공을 튕겨 벽돌을 모두 깨는 아케이드 게임. ★ 벽돌을 깨면 파워업, 공을 발사한 뒤에는 총알도 쏠 수 있어요.</p>
-            <div class="keys">⌨️ ← → 또는 마우스 이동 · 스페이스/클릭 발사 · P 일시정지</div>
-            <span class="go">플레이하기 →</span>
+            <p>공을 튕겨 벽돌 60개를 깨는 아케이드. 별 벽돌을 깨면 파워업, 총알 발사</p>
+            <div class="keys"><kbd title="← → 또는 마우스 이동 · 스페이스/클릭 발사 · P 일시정지">← → / SPACE</kbd></div>
+            <span class="go">플레이하기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </div>
         </a>
 
         <a class="card" href="my-arcade/home-3d.html">
           <div class="thumb t-home">
-            <div class="floor"></div>
-            <span class="emoji">🏠</span>
+            <div class="art"><span class="plan"></span></div>
           </div>
           <div class="card-body">
-            <span class="badge">3D 공간</span>
+            <span class="badge b-gold">3D 공간</span>
             <h3>우리 집 3D 둘러보기</h3>
-            <p>도면을 바탕으로 만든 우리 집을 3D로 둘러보는 작품. 메뉴에서 방을 고르면 그 공간으로 이동해요.</p>
-            <div class="keys">🖱️ 마우스로 회전·확대 · 왼쪽 메뉴에서 방 선택</div>
-            <span class="go">둘러보기 →</span>
+            <p>도면을 바탕으로 만든 아파트(15.6m × 12.6m)를 마우스로 돌려 보고 방을 골라 이동</p>
+            <div class="keys"><kbd title="마우스로 회전·확대 · 왼쪽 메뉴에서 방 선택">드래그 / 휠</kbd></div>
+            <span class="go">둘러보기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </div>
         </a>
 
         <a class="card" href="3d/world.html">
-          <div class="thumb t-world">
-            <div class="glow"></div>
-            <span class="emoji">⚔️</span>
+          <div class="thumb t-dungeon">
+            <div class="art">
+              <span class="torch"></span>
+              <span class="door"><i></i></span>
+              <span class="torch"></span>
+            </div>
           </div>
           <div class="card-body">
-            <span class="badge">3D 게임</span>
+            <span class="badge b-pink">3D 게임</span>
             <h3>던전 입구 – 미니 RPG</h3>
-            <p>칼과 대포로 몬스터를 물리치며 던전을 공략하는 3D 액션 RPG. 마지막엔 보스가 기다리고 있어요.</p>
-            <div class="keys">⌨️ WASD 이동 · 스페이스/좌클릭 공격 · F 대포 · Q/E 카메라</div>
-            <span class="go">모험 시작 →</span>
+            <p>칼과 대포로 몬스터를 물리치고 마지막에 보스와 싸우는 액션 RPG</p>
+            <div class="keys"><kbd title="WASD 이동 · 스페이스/좌클릭 공격 · F 대포 · Q/E 카메라">WASD / 클릭</kbd></div>
+            <span class="go">플레이하기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+
+        <a class="card" href="3d/fighter.html">
+          <div class="thumb t-fighter">
+            <div class="art">
+              <span class="fighter blue"></span>
+              <span class="vs">VS</span>
+              <span class="fighter red"></span>
+            </div>
+          </div>
+          <div class="card-body">
+            <span class="badge b-pink">3D 게임</span>
+            <h3>네온 골목 파이터</h3>
+            <p>네온 간판이 깜빡이는 밤 뒷골목에서 CPU와 붙는 1:1 격투(3판 2선승)</p>
+            <div class="keys"><kbd title="A/D 이동 · W 점프 · S 앉기 · J 펀치 · K 킥">WASD / J · K</kbd></div>
+            <span class="go">플레이하기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+
+        <a class="card" href="my-arcade/game_gal.html">
+          <div class="thumb t-shooter">
+            <div class="art">
+              <span class="enemies"><i></i><i></i><i></i></span>
+              <span class="bullet"></span>
+              <span class="ship"></span>
+            </div>
+          </div>
+          <div class="card-body">
+            <span class="badge b-cyan">2D 게임</span>
+            <h3>Star Defender</h3>
+            <p>다가오는 적을 총알로 격추하는 클래식 우주 슈팅 아케이드</p>
+            <div class="keys"><kbd title="← → 이동 · SPACE 발사">← → / SPACE</kbd></div>
+            <span class="go">플레이하기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+
+        <a class="card" href="Christmas%20Card/index.html">
+          <div class="thumb t-xmas">
+            <div class="art"><span class="frame"><i class="star">★</i><i class="tree"></i></span></div>
+          </div>
+          <div class="card-body">
+            <span class="badge b-gold">만들기 도구</span>
+            <h3>크리스마스 카드 만들기</h3>
+            <p>문구와 장식을 골라 나만의 카드를 꾸미고 이미지로 저장</p>
+            <div class="keys"><kbd>클릭</kbd></div>
+            <span class="go">만들어보기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+
+        <a class="card" href="real/apt-deal/index.html">
+          <div class="thumb t-apt">
+            <div class="art">
+              <span class="checklist"><i class="on"></i><b></b><i class="on"></i><b></b><i></i><b></b></span>
+            </div>
+          </div>
+          <div class="card-body">
+            <span class="badge b-gold">생활 도구</span>
+            <h3>아파트 매매 도우미</h3>
+            <p>매매 절차별 서류 체크리스트와 매매계약서 작성 도우미</p>
+            <div class="keys"><kbd>체크 / 입력</kbd></div>
+            <span class="go">열어보기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+
+        <a class="card" href="first-test/intro.html">
+          <div class="thumb t-intro">
+            <div class="art">
+              <span class="profile">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg>
+                <b></b><b></b>
+              </span>
+            </div>
+          </div>
+          <div class="card-body">
+            <span class="badge b-pink">소개 페이지</span>
+            <h3>자기소개</h3>
+            <p>AI 자동화를 배우는 마케팅팀 직장인 홍길동의 소개 페이지</p>
+            <div class="keys"><kbd>스크롤</kbd></div>
+            <span class="go">보러가기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+
+        <a class="card" href="first-test/index.html">
+          <div class="thumb t-hello">
+            <div class="art"><span class="window"><i></i><i></i><i></i><b>HELLO!</b></span></div>
+          </div>
+          <div class="card-body">
+            <span class="badge b-cyan">연습 페이지</span>
+            <h3>안녕하세요, 클로드코드!</h3>
+            <p>AI와 함께 처음 만들어 본 HTML 테스트 페이지</p>
+            <div class="keys"><kbd>클릭</kbd></div>
+            <span class="go">보러가기 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </div>
         </a>
       </div>
@@ -94,29 +218,37 @@
 
     <!-- 방명록 -->
     <section id="guestbook">
-      <h2 class="section-title">방명록</h2>
-      <p class="section-sub">작품을 해 보고 닉네임과 소감을 남겨 주세요!</p>
-
-      <form class="gb-form" id="gbForm">
+      <div class="section-head">
         <div>
-          <label for="nick">닉네임</label>
-          <input id="nick" maxlength="20" placeholder="예: 벽돌깨기장인" required>
+          <p class="eyebrow">Guestbook</p>
+          <h2 class="section-title">방명록</h2>
         </div>
-        <div>
-          <label for="msg">소감</label>
-          <textarea id="msg" maxlength="300" placeholder="재밌었던 점, 아쉬운 점을 자유롭게 적어 주세요." required></textarea>
-        </div>
-        <div class="gb-row">
-          <span class="count" id="count">0 / 300</span>
-          <button class="btn" type="submit">남기기</button>
-        </div>
-      </form>
+      </div>
 
-      <ul class="gb-list" id="gbList"></ul>
+      <div class="gb-grid">
+        <form class="gb-form" id="gbForm">
+          <div class="field">
+            <label for="nick">닉네임</label>
+            <input id="nick" maxlength="20" placeholder="닉네임 (최대 20자)" autocomplete="nickname" required>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label for="msg">소감</label>
+              <span class="count" id="count" aria-live="polite">0 / 300</span>
+            </div>
+            <textarea id="msg" maxlength="300" placeholder="플레이 소감이나 응원을 남겨주세요 (최대 300자)" required></textarea>
+          </div>
+          <div class="gb-actions">
+            <button class="btn btn-primary" type="submit">남기기</button>
+          </div>
+        </form>
+
+        <ul class="gb-list" id="gbList"></ul>
+      </div>
     </section>
   </main>
 
-  <footer>© 2026 홍길동 · 오늘도 한 걸음씩 배우는 중</footer>
+  <footer class="site-footer">© 2026 홍길동 · 오늘도 한 걸음씩 배우는 중</footer>
 
   <script src="script.js"></script>
 </body>
