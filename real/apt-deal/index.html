@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아파트 매매 도우미</title>
+<meta name="claude:search" content="아파트 매매계약을 처음부터 끝까지 돕는 한국어 도구입니다. 매도인·매수인·아파트 정보를 입력하면 인쇄해 서명할 수 있는 부동산 매매계약서가 바로 만들어지고, 필요 서류와 발급처, 재개발·재건축 조합원 자격 자가진단, 1세대 1주택 비과세 자가진단, 주의사항 체크리스트를 보여줍니다. 왼쪽은 입력 폼, 오른쪽은 흰 종이 모양의 계약서 미리보기입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ececea);--plane:light-dark(#d8d8d4,#2a2a28);--soft:light-dark(#f1f1ee,#232321);--line:light-dark(#b9b9b3,#45453f);--mute:light-dark(#55554f,#a9a9a2);--ok:light-dark(#0f6b39,#74d6a1);--warn:light-dark(#8f5400,#f2b65c);--bad:light-dark(#b3261e,#ff8f86);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 10px}
+a{color:inherit;text-underline-offset:3px}
+.lede{color:var(--mute);max-width:68ch}
+.top{padding-bottom:0}
+nav{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;font:inherit;font-weight:500;color:var(--mute);cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+button,select,input,textarea{font:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.status{background:var(--plane);padding-block:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:15px}
+.chip b{font-weight:700}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.note{font-size:14px;color:var(--mute)}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:980px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.sticky{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);display:flex;flex-direction:column}}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 22px;padding:12px 0 0}
+legend{font-weight:700;font-size:18px;padding:0 8px 0 0}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px 14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+label.chk{flex-direction:row;align-items:flex-start;gap:10px;color:var(--ink);font-size:15px;min-height:44px;padding:8px 0;cursor:pointer}
+label.chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+input:not([type=checkbox]),select,textarea{width:100%;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 11px;min-height:44px}
+textarea{min-height:90px;resize:vertical}
+.hint{font-size:13px;color:var(--mute);min-height:1em}
+.wide{grid-column:1/-1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.btn{min-height:44px;padding:10px 16px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;font-weight:500}
+.btn.pri{background:var(--y);color:#111;border-color:#111}
+.btn[hidden]{display:none}
+.paperbox{overflow:auto;background:var(--plane);border-radius:8px;padding:clamp(10px,2vw,22px);flex:1}
+.paper{background:#fff;color:#111;max-width:760px;margin:0 auto;padding:clamp(18px,4vw,48px);font:14px/1.7 "Noto Serif KR","Batang",serif;box-shadow:0 1px 0 #0002,0 10px 30px #0002}
+.paper h1{font:700 26px/1.2 "Noto Serif KR",serif;text-align:center;letter-spacing:.3em;margin:0 0 6px}
+.paper .sub{text-align:center;font-size:13px;margin-bottom:18px}
+.paper h4{font-size:14px;margin:16px 0 6px}
+.paper table{width:100%;border-collapse:collapse;font-size:13px}
+.paper td,.paper th{border:1px solid #333;padding:5px 7px;vertical-align:top;text-align:left}
+.paper th{background:#f1f1ee;font-weight:700;white-space:nowrap;width:1%}
+.paper ol{margin:6px 0;padding-left:1.4em}
+.paper .art{margin:6px 0;text-align:justify}
+.paper .sign td{height:34px}
+.paper .date{text-align:center;margin:18px 0 10px}
+.paper .blank{color:#888}
+.tscroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.doc{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 10px}
+.doc input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink)}
+.doc .who{font-size:13px;font-weight:700;color:var(--mute)}
+.doc .meta{font-size:14px;color:var(--mute)}
+.doc.done .name{text-decoration:line-through;color:var(--mute)}
+.when{font-size:20px;margin:18px 0 4px}
+.verdict{background:var(--plane);border-radius:8px;padding:18px 20px;margin:0 0 18px}
+.verdict .big{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.15;margin-bottom:6px}
+.reasons{margin:8px 0 0;padding-left:1.2em}
+.reasons li{margin:4px 0}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 18px}
+.steps span{flex:1 1 120px;padding:8px 10px;background:var(--soft);font-size:14px;border-bottom:4px solid var(--line)}
+.steps span.on{border-bottom-color:var(--bad);font-weight:700}
+.steps span.free{border-bottom-color:var(--ok)}
+.item{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px}
+.tag{font-size:13px;font-weight:700;padding:2px 0}
+.item p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.foot{background:var(--plane);margin-top:40px}
+.foot p{max-width:80ch;font-size:14px}
+.terms label.chk{border-top:1px solid var(--line)}
+.terms label.chk[hidden]{display:none}
+</style>
+</head>
+<body>
+<header class="band top">
+ <div class="wrap">
+  <h1>아파트 매매 도우미</h1>
+  <p class="lede">정보를 입력하면 매매계약서, 서류 목록, 조합원 자격·1세대 1주택 자가진단, 주의사항이 함께 만들어집니다. 2026년 12월 기준 일반 규정에 따른 참고용이니, 최종 판단은 공인중개사·법무사·세무사에게 확인하세요.</p>
+  <nav id="tabs" role="tablist">
+   <button role="tab" data-t="write">계약서 작성</button>
+   <button role="tab" data-t="docs">필요 서류</button>
+   <button role="tab" data-t="redev">조합원 자격</button>
+   <button role="tab" data-t="house">1세대 1주택</button>
+   <button role="tab" data-t="check">주의사항</button>
+  </nav>
+ </div>
+</header>
+
+<div class="band status">
+ <div class="wrap chips" id="chips"></div>
+</div>
+
+<main>
+<!-- 작성 -->
+<section id="p-write" class="band">
+ <div class="wrap grid">
+  <form id="form" autocomplete="off">
+   <p class="note">처음 보이는 값은 예시입니다. 입력 내용은 이 브라우저에만 저장됩니다. <button type="button" class="btn" id="reset" style="min-height:36px;padding:4px 10px;margin-left:6px">모두 지우기</button></p>
+
+   <fieldset><legend>매도인 (파는 사람)</legend>
+    <div class="f">
+     <label>성명<input id="s_name" value="김민준"></label>
+     <label>연락처<input id="s_phone" inputmode="tel" value="010-1234-5678"></label>
+     <label class="wide">주소<input id="s_addr" value="서울특별시 마포구 예시로 45, 103동 1204호"></label>
+    </div>
+   </fieldset>
+
+   <fieldset><legend>매수인 (사는 사람)</legend>
+    <div class="f">
+     <label>성명<input id="b_name" value="이서연"></label>
+     <label>연락처<input id="b_phone" inputmode="tel" value="010-9876-5432"></label>
+     <label class="wide">주소<input id="b_addr" value="경기도 고양시 덕양구 샘플로 12, 201호"></label>
+    </div>
+    <p class="hint">주민등록번호는 계약서에 빈칸으로 두고 서명할 때 직접 적도록 했습니다.</p>
+   </fieldset>
+
+   <fieldset><legend>아파트</legend>
+    <div class="f">
+     <label class="wide">소재지 (동·호수까지)<input id="p_addr" value="서울특별시 마포구 예시로 45, 한결아파트 103동 1204호"></label>
+     <label>대지 지목<input id="p_land" value="대"></label>
+     <label>대지권 비율<input id="p_ratio" value="28,410.5분의 41.23"></label>
+     <label>대지 면적 (㎡)<input id="p_landarea" inputmode="decimal" value="28410.5"></label>
+     <label>건물 구조<input id="p_struct" value="철근콘크리트구조"></label>
+     <label>용도<input id="p_use" value="아파트"></label>
+     <label>전용면적 (㎡)<input id="p_area" inputmode="decimal" value="84.97"></label>
+    </div>
+    <p class="hint">대지권 비율·면적은 등기사항전부증명서 표제부에 나온 그대로 적으세요.</p>
+   </fieldset>
+
+   <fieldset><legend>매매대금과 일정</legend>
+    <div class="f">
+     <label>계약일<input id="c_date" type="date" value="2026-12-22"></label>
+     <label>매매대금 (원)<input id="m_price" type="number" min="0" step="1000000" value="1050000000"><span class="hint" id="h_price"></span></label>
+     <label>계약금 (원)<input id="m_down" type="number" min="0" step="1000000" value="105000000"><span class="hint" id="h_down"></span></label>
+     <label>중도금 (원, 없으면 0)<input id="m_mid" type="number" min="0" step="1000000" value="300000000"><span class="hint" id="h_mid"></span></label>
+     <label>중도금 지급일<input id="m_mid_date" type="date" value="2027-01-29"></label>
+     <label>승계하는 융자금 (원)<input id="m_loan" type="number" min="0" step="1000000" value="0"></label>
+     <label>승계하는 임대보증금 (원)<input id="m_dep" type="number" min="0" step="1000000" value="0"></label>
+     <label>잔금 (자동 계산)<input id="m_bal" readonly tabindex="-1"><span class="hint" id="h_bal"></span></label>
+     <label>잔금 지급일<input id="m_bal_date" type="date" value="2027-03-31"></label>
+     <label>인도일 (집 넘겨받는 날)<input id="m_hand" type="date" value="2027-03-31"></label>
+     <label>말소할 근저당 채권최고액 (원, 없으면 0)<input id="g_mort" type="number" min="0" step="1000000" value="360000000"></label>
+     <label class="chk wide"><input type="checkbox" id="g_tenant"> 현재 세입자가 살고 있음</label>
+    </div>
+   </fieldset>
+
+   <fieldset><legend>지역과 사업 구분</legend>
+    <div class="f">
+     <label class="chk"><input type="checkbox" id="r_over" checked> 투기과열지구</label>
+     <label class="chk"><input type="checkbox" id="r_adj" checked> 조정대상지역</label>
+     <label class="chk"><input type="checkbox" id="r_ltp"> 토지거래허가구역</label>
+     <label>정비사업 구역<select id="r_redev"><option value="none">해당 없음</option><option value="rebuild" selected>재건축</option><option value="redev">재개발</option></select></label>
+    </div>
+    <p class="hint">규제지역은 수시로 바뀝니다. 토지이음(eum.go.kr) 토지이용계획에서 계약일 기준으로 확인하세요.</p>
+   </fieldset>
+
+   <fieldset><legend>개업공인중개사 (직거래면 비워 두기)</legend>
+    <div class="f">
+     <label>사무소 명칭<input id="a_office" value="한결공인중개사사무소"></label>
+     <label>대표자<input id="a_rep" value="박지훈"></label>
+     <label>등록번호<input id="a_reg" value="11440-2020-00000"></label>
+     <label>전화<input id="a_phone" inputmode="tel" value="02-555-0100"></label>
+     <label class="wide">사무소 소재지<input id="a_addr" value="서울특별시 마포구 예시로 40, 1층"></label>
+    </div>
+   </fieldset>
+
+   <fieldset class="terms"><legend>특약사항</legend>
+    <p class="hint">입력한 상황에 맞는 특약이 자동으로 나타납니다. 빼고 싶은 항목은 체크를 해제하세요.</p>
+    <div id="terms"></div>
+    <label class="wide" style="margin-top:10px">직접 추가할 특약 (한 줄에 하나씩)<textarea id="t_custom" placeholder="예: 붙박이장, 식기세척기는 현 상태로 매수인에게 양도한다."></textarea></label>
+   </fieldset>
+  </form>
+
+  <div class="sticky">
+   <div class="btns">
+    <button type="button" class="btn pri" id="save" hidden>계약서 파일 저장 (인쇄용)</button>
+    <button type="button" class="btn" id="copy">계약서 내용 복사</button>
+   </div>
+   <p class="hint" id="savehint">저장한 HTML 파일을 브라우저로 열고 인쇄하면 A4 계약서가 됩니다.</p>
+   <div class="paperbox"><div class="paper" id="paper"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- 서류 -->
+<section id="p-docs" class="band" hidden>
+ <div class="wrap">
+  <h2>필요 서류와 발급 방법</h2>
+  <p class="lede">입력한 조건(규제지역, 재개발·재건축, 근저당, 세입자)에 맞춰 목록이 바뀝니다. 준비한 서류는 체크해 두세요.</p>
+  <div id="docs"></div>
+ </div>
+</section>
+
+<!-- 조합원 -->
+<section id="p-redev" class="band" hidden>
+ <div class="wrap grid">
+  <div>
+   <h2>재개발·재건축 조합원 자격 자가진단</h2>
+   <p class="lede">도시 및 주거환경정비법 제39조(조합원 지위 양도 제한), 제72조(재당첨 제한), 제77조(권리산정기준일)를 기준으로 매수인이 조합원 지위를 넘겨받을 수 있는지 봅니다.</p>
+   <fieldset><legend>사업 정보</legend>
+    <div class="f">
+     <label>사업 유형<select id="d_type"><option value="rebuild">재건축</option><option value="redev">재개발</option></select></label>
+     <label>현재 사업 단계<select id="d_stage">
+      <option value="0">구역지정·추진위원회</option>
+      <option value="1" selected>조합설립인가 후</option>
+      <option value="2">사업시행계획인가 후</option>
+      <option value="3">관리처분계획인가 후</option>
+      <option value="4">착공·이주 이후</option>
+     </select></label>
+     <label class="chk wide"><input type="checkbox" id="d_2018" checked> (재개발) 최초 사업시행계획인가 신청이 2018년 1월 24일 이후</label>
+    </div>
+    <p class="hint">투기과열지구 여부는 「지역과 사업 구분」에서 고른 값을 씁니다.</p>
+   </fieldset>
+   <fieldset><legend>매도인 상황</legend>
+    <p class="hint" id="d_link"></p>
+    <div class="f">
+     <label class="wide">해당하는 예외 사유<select id="d_ex">
+      <option value="none" selected>없음</option>
+      <option value="move">근무·생업·질병 치료·취학·결혼으로 세대원 전원이 다른 시·군으로 이전</option>
+      <option value="inherit">상속받은 주택으로 세대원 전원이 이전</option>
+      <option value="abroad">세대원 전원이 해외 이주 또는 2년 이상 해외 체류</option>
+      <option value="delay">사업 지연 예외 (단계별 3년 이상 지연 + 3년 이상 소유)</option>
+      <option value="auction">금융기관 채무로 인한 경매·공매로 취득</option>
+     </select></label>
+    </div>
+   </fieldset>
+   <fieldset><legend>추가 위험</legend>
+    <label class="chk"><input type="checkbox" id="d_win"> 매수인 세대가 최근 5년 안에 투기과열지구 정비사업 분양(일반·조합원)에 당첨된 적 있음</label>
+    <label class="chk"><input type="checkbox" id="d_multi"> 이 주택이 공유(여러 명 공동소유)이거나, 매도인이 같은 구역에 다른 부동산도 있음</label>
+    <label class="chk"><input type="checkbox" id="d_split"> 권리산정기준일 이후 토지 분할이나 다세대 신축으로 생긴 물건</label>
+   </fieldset>
+  </div>
+  <div class="sticky" style="max-height:none">
+   <div id="redevOut"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 1주택 -->
+<section id="p-house" class="band" hidden>
+ <div class="wrap grid">
+  <div>
+   <h2>매도인 1세대 1주택 자가진단</h2>
+   <p class="lede">소득세법 시행령 제154·155조 기준입니다. 양도일은 입력한 잔금일로 봅니다. 매도인이 비과세가 안 되면 잔금일 변경이나 계약 파기 요구가 생길 수 있어 매수인에게도 중요합니다.</p>
+   <fieldset><legend>매도인 세대</legend>
+    <div class="f">
+     <label>이 아파트 취득일<input id="h_acq" type="date" value="2016-05-20"></label>
+     <label>실제 거주 기간 (년)<input id="h_live" type="number" min="0" step="0.5" value="6"></label>
+     <label>세대 전체 보유 주택 수<input id="h_cnt" type="number" min="0" step="1" value="1"><span class="hint">분양권(2021년 이후 취득)·조합원입주권 포함</span></label>
+     <label>다른 주택 취득일 (2주택일 때)<input id="h_new" type="date"></label>
+     <label class="chk wide"><input type="checkbox" id="h_adjacq" checked> 2017년 8월 3일 이후, 조정대상지역일 때 취득함</label>
+     <label class="chk wide"><input type="checkbox" id="h_hh" checked> 배우자와 같은 세대이거나, 30세 이상·혼인·일정 소득 중 하나로 독립 세대 요건을 갖춤</label>
+    </div>
+   </fieldset>
+  </div>
+  <div class="sticky" style="max-height:none"><div id="houseOut"></div></div>
+ </div>
+</section>
+
+<!-- 주의사항 -->
+<section id="p-check" class="band" hidden>
+ <div class="wrap">
+  <h2 id="checkTitle">주의사항</h2>
+  <p class="lede">입력 내용과 진단 결과로 만든 목록입니다. 필수 항목부터 확인하세요.</p>
+  <div id="checks" class="cols"></div>
+ </div>
+</section>
+</main>
+
+<footer class="band foot">
+ <div class="wrap">
+  <p>이 도구는 법률·세무 자문이 아닙니다. 부동산 규제지역, 토지거래허가구역, 대출·세금 규정은 정부 발표로 자주 바뀌고, 조합원 자격은 조합 정관과 구역마다 다르게 적용될 수 있습니다. 계약 전에 해당 조합, 관할 구청, 세무서 또는 전문가에게 꼭 확인하세요.</p>
+ </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'apt-deal-v1';
+
+/* ---------- 금액·날짜 ---------- */
+const num = id => Math.max(0, Number($(id).value) || 0);
+const won = n => n.toLocaleString('ko-KR');
+function krw(n){
+  n = Math.floor(n); if(!n) return '영';
+  const d='영일이삼사오육칠팔구', s=['','십','백','천'], b=['','만','억','조'];
+  let out='', g=0;
+  while(n>0){
+    const part=n%10000; n=Math.floor(n/10000);
+    if(part){
+      let t='', p=part;
+      for(let i=0;i<4;i++){ const x=p%10; p=Math.floor(p/10); if(x) t=d[x]+s[i]+t; }
+      out=t+b[g]+out;
+    }
+    g++;
+  }
+  return out;
+}
+const pd = v => { if(!v) return null; const [y,m,d]=v.split('-').map(Number); return new Date(y,m-1,d); };
+const kd = v => { const x=pd(v); return x ? `${x.getFullYear()}년 ${x.getMonth()+1}월 ${x.getDate()}일` : '　　　　년　　월　　일'; };
+function yrs(a,b){ if(!a||!b) return 0; let y=b.getFullYear()-a.getFullYear(); if(b<new Date(a.getFullYear()+y,a.getMonth(),a.getDate())) y--; return y; }
+const addY = (a,n) => new Date(a.getFullYear()+n,a.getMonth(),a.getDate());
+const today = () => { const t=new Date(); return new Date(t.getFullYear(),t.getMonth(),t.getDate()); };
+
+/* ---------- 특약 목록 ---------- */
+const TERMS = [
+ {id:'t1', on:1, when:()=>true, text:()=> '본 계약은 매수인이 현장을 직접 확인한 현 시설물 상태에서의 매매계약이다.'},
+ {id:'t2', on:1, when:v=>v.mort>0, text:v=> `매도인은 위 부동산에 설정된 근저당권(채권최고액 금 ${krw(v.mort)}원정)을 잔금 지급일에 잔금으로 상환하고 말소등기를 신청한다. 매수인은 잔금 중 상환액을 채권자에게 직접 지급할 수 있다.`},
+ {id:'t3', on:1, when:()=>true, text:()=> '매도인은 계약일부터 잔금 지급일까지 위 부동산에 근저당권·전세권·임차권 등 새로운 권리를 설정하지 않는다. 이를 위반하면 매수인은 즉시 계약을 해제할 수 있고, 매도인은 제6조에 따라 손해를 배상한다.'},
+ {id:'t4', on:1, when:()=>true, text:()=> '관리비와 전기·수도·가스 등 공과금은 잔금일을 기준으로 정산하고, 선수관리비는 매수인이 매도인에게 지급한다.'},
+ {id:'t5', on:1, when:()=>true, text:()=> '잔금 지급 후 6개월 이내에 발견된 누수·배관 등 주요 설비의 중대한 하자로서 매도인 소유 기간 중 발생한 것은 매도인이 수리 비용을 부담한다.'},
+ {id:'t6', on:1, when:v=>v.tenant||v.dep>0, text:v=> `현 임대차는 매수인이 승계하며${v.dep?`, 승계하는 임대보증금 금 ${krw(v.dep)}원정은 매매대금에서 공제한다`:''}. 매도인은 계약 전에 임차인의 계약갱신요구권 행사 여부와 임대차 만료일을 매수인에게 알렸다.`},
+ {id:'t7', on:1, when:v=>v.ltp, text:()=> '위 부동산은 토지거래허가구역에 있으므로, 관할 관청의 토지거래계약 허가를 받지 못하면 본 계약은 무효로 하고 매도인은 받은 금액 전액을 즉시 매수인에게 돌려준다. 양 당사자는 허가 신청에 성실히 협력한다.'},
+ {id:'t8', on:1, when:v=>v.redev!=='none', text:v=> `위 부동산은 ${v.redev==='redev'?'재개발':'재건축'} 정비구역에 있다. 매도인은 매수인의 조합원 지위 승계에 필요한 서류를 교부하고 명의변경 절차에 협력한다. 매도인의 사유로 매수인이 조합원 지위를 승계하지 못하거나 현금청산 대상이 되면 매수인은 계약을 해제할 수 있고, 매도인은 받은 금액 전액을 돌려준다.`},
+ {id:'t9', on:1, when:()=>true, text:()=> '매도인은 잔금 지급 전까지 국세·지방세 완납증명서를 매수인에게 제시한다.'},
+ {id:'t10', on:0, when:()=>true, text:()=> '매수인의 주택담보대출이 정부 정책 변경 등 매수인의 책임 없는 사유로 거절되면, 매수인은 중도금 지급 전까지 계약을 해제할 수 있고 매도인은 계약금을 돌려준다.'},
+ {id:'t11', on:1, when:()=>true, text:()=> '이 계약서에 없는 사항은 민법과 부동산 매매 일반 관례에 따른다.'}
+];
+$('terms').innerHTML = TERMS.map(t=>`<label class="chk" data-term="${t.id}"><input type="checkbox" id="tk_${t.id}" ${t.on?'checked':''}><span id="tx_${t.id}"></span></label>`).join('');
+
+/* ---------- 값 모으기 ---------- */
+function vals(){
+  const price=num('m_price'), down=num('m_down'), mid=num('m_mid'), loan=num('m_loan'), dep=num('m_dep');
+  return {
+    price, down, mid, loan, dep, bal: price-down-mid-loan-dep,
+    mort:num('g_mort'), tenant:$('g_tenant').checked,
+    over:$('r_over').checked, adj:$('r_adj').checked, ltp:$('r_ltp').checked, redev:$('r_redev').value,
+    agent: !!($('a_office').value.trim()||$('a_rep').value.trim()),
+    balDate: pd($('m_bal_date').value), cDate: pd($('c_date').value)
+  };
+}
+const t = id => esc($(id).value.trim());
+const bl = (s,w='　　　　　　') => s || `<span class="blank">${w}</span>`;
+
+/* ---------- 계약서 ---------- */
+function contract(v){
+  const terms = TERMS.filter(x=>x.when(v) && $('tk_'+x.id).checked).map(x=>esc(x.text(v)));
+  $('t_custom').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(s=>terms.push(esc(s)));
+  const moneyRow = (label, amt, tail) => `<tr><th>${label}</th><td>금 ${amt?krw(amt):'<span class="blank">　　　　　　　</span>'}원정 (₩${amt?won(amt):'　　　'}) ${tail}</td></tr>`;
+  const agent = v.agent;
+  return `
+<h1>부동산 매매계약서</h1>
+<p class="sub">아파트 · 매도인과 매수인은 아래 표시 부동산에 관하여 다음 내용과 같이 매매계약을 체결한다.</p>
+<h4>1. 부동산의 표시</h4>
+<div class="tscroll"><table>
+<tr><th>소재지</th><td colspan="5">${bl(t('p_addr'),'　'.repeat(20))}</td></tr>
+<tr><th>토지</th><td>지목 ${bl(t('p_land'),'　　')}</td><th>대지권 비율</th><td>${bl(t('p_ratio'))}</td><th>면적</th><td>${bl(t('p_landarea'),'　　')}㎡</td></tr>
+<tr><th>건물</th><td>구조 ${bl(t('p_struct'))}</td><th>용도</th><td>${bl(t('p_use'))}</td><th>전용면적</th><td>${bl(t('p_area'),'　　')}㎡</td></tr>
+</table></div>
+<h4>2. 계약 내용</h4>
+<p class="art"><b>제1조 (목적)</b> 위 부동산의 매매에 대하여 매도인과 매수인은 합의에 의하여 매매대금을 아래와 같이 지불하기로 한다.</p>
+<div class="tscroll"><table>
+${moneyRow('매매대금', v.price, '')}
+${moneyRow('계약금', v.down, '은 계약 시에 지불하고 영수함. 영수자 (　　　　　　인)')}
+${v.loan?moneyRow('융자금', v.loan, '은 매수인이 승계하기로 한다.'):''}
+${v.dep?moneyRow('임대보증금', v.dep, '은 매수인이 승계하기로 한다.'):''}
+${v.mid?moneyRow('중도금', v.mid, `은 ${kd($('m_mid_date').value)}에 지불한다.`):''}
+${moneyRow('잔금', Math.max(0,v.bal), `은 ${kd($('m_bal_date').value)}에 지불한다.`)}
+</table></div>
+<p class="art"><b>제2조 (소유권 이전 등)</b> 매도인은 매매대금의 잔금 수령과 동시에 매수인에게 소유권이전등기에 필요한 모든 서류를 교부하고 등기절차에 협력하여야 하며, 위 부동산의 인도일은 ${kd($('m_hand').value)}로 한다.</p>
+<p class="art"><b>제3조 (제한물권 등의 소멸)</b> 매도인은 위 부동산에 설정된 저당권, 지상권, 임차권 등 소유권의 행사를 제한하는 사유가 있거나 제세공과금 기타 부담금의 미납 등이 있을 때에는 잔금 수수일까지 그 권리의 하자 및 부담 등을 제거하여 완전한 소유권을 매수인에게 이전한다. 다만, 승계하기로 합의하는 권리 및 금액은 그러하지 아니하다.</p>
+<p class="art"><b>제4조 (지방세 등)</b> 위 부동산에 관하여 발생한 수익의 귀속과 제세공과금 등의 부담은 위 부동산의 인도일을 기준으로 하되, 지방세의 납부의무 및 납부책임은 지방세법의 규정에 의한다.</p>
+<p class="art"><b>제5조 (계약의 해제)</b> 매수인이 매도인에게 중도금(중도금이 없을 때에는 잔금)을 지불하기 전까지 매도인은 계약금의 배액을 상환하고, 매수인은 계약금을 포기하고 본 계약을 해제할 수 있다.</p>
+<p class="art"><b>제6조 (채무불이행과 손해배상)</b> 매도인 또는 매수인이 본 계약상의 내용에 대하여 불이행이 있을 경우 그 상대방은 불이행한 자에 대하여 서면으로 최고하고 계약을 해제할 수 있다. 이 경우 계약 당사자는 계약해제에 따른 손해배상을 각각 상대방에게 청구할 수 있으며, 손해배상에 대하여 별도의 약정이 없는 한 계약금을 손해배상의 기준으로 본다.</p>
+${agent?`<p class="art"><b>제7조 (중개보수)</b> 개업공인중개사는 매도인 또는 매수인의 본 계약 불이행에 대하여 책임을 지지 않는다. 또한 중개보수는 본 계약 체결에 따라 계약 당사자 쌍방이 각각 지불하며, 개업공인중개사의 고의나 과실 없이 본 계약이 무효·취소 또는 해제되어도 중개보수는 지급한다.</p>
+<p class="art"><b>제8조 (중개대상물 확인·설명서 교부 등)</b> 개업공인중개사는 중개대상물 확인·설명서를 작성하고 업무보증관계증서(공제증서 등) 사본을 첨부하여 거래당사자 쌍방에게 교부한다.</p>`:''}
+<h4>특약사항</h4>
+<ol>${terms.map(x=>`<li>${x}</li>`).join('')||'<li>없음</li>'}</ol>
+<p class="art">본 계약을 증명하기 위하여 계약 당사자가 이의 없음을 확인하고 각각 서명 또는 날인한다.</p>
+<p class="date">${kd($('c_date').value)}</p>
+<div class="tscroll"><table class="sign">
+${party('매도인','s')}
+<tr><th rowspan="2">대리인</th><td colspan="3">주소</td></tr><tr><td>주민등록번호</td><td>성명</td><td style="text-align:right">(서명 또는 인)</td></tr>
+${party('매수인','b')}
+${agent?`<tr><th rowspan="3">개업<br>공인중개사</th><td colspan="3">사무소 소재지 ${t('a_addr')}</td></tr>
+<tr><td>사무소 명칭 ${t('a_office')}</td><td>대표 ${t('a_rep')}</td><td style="text-align:right">(서명 및 날인)</td></tr>
+<tr><td>등록번호 ${t('a_reg')}</td><td>전화 ${t('a_phone')}</td><td>소속공인중개사 (서명 및 날인)</td></tr>`:''}
+</table></div>`;
+}
+function party(label,p){
+  return `<tr><th rowspan="2">${label}</th><td colspan="3">주소 ${bl(t(p+'_addr'),'　'.repeat(16))}</td></tr>
+<tr><td>주민등록번호 <span class="blank">　　　　　　-　　　　　　　</span></td><td>전화 ${t(p+'_phone')}</td><td>성명 ${t(p+'_name')} <span style="float:right">(서명 또는 인)</span></td></tr>`;
+}
+
+/* ---------- 1세대 1주택 ---------- */
+function house(v){
+  const acq=pd($('h_acq').value), sale=v.balDate, cnt=Number($('h_cnt').value)||0;
+  const live=Number($('h_live').value)||0, nw=pd($('h_new').value);
+  const own=yrs(acq,sale), adjAcq=$('h_adjacq').checked, hh=$('h_hh').checked;
+  const r=[]; let ok=true, temp=false;
+  if(!acq||!sale){ return {level:'warn', title:'취득일과 잔금일을 입력하세요', r:['양도일은 「계약서 작성」의 잔금일을 씁니다.'], one:false, own:0, live}; }
+  if(!hh){ ok=false; r.push('단독 세대로 인정되지 않으면 부모 세대와 합쳐 주택 수를 셉니다. 30세 미만 미혼은 기준 중위소득 40% 이상 소득이 있어야 독립 세대로 봅니다.'); }
+  if(cnt===1) r.push('양도일 현재 세대 보유 주택 1채: 기본 요건 충족.');
+  else if(cnt===2){
+    if(!nw){ ok=false; r.push('2주택입니다. 일시적 2주택 특례를 보려면 다른 주택 취득일을 입력하세요.'); }
+    else if(nw<addY(acq,1)){ ok=false; r.push('다른 주택을 이 아파트 취득 후 1년이 지나기 전에 샀다면 일시적 2주택 특례가 안 됩니다.'); }
+    else if(sale>addY(nw,3)){ ok=false; r.push(`다른 주택 취득일부터 3년(${kd(fmt(addY(nw,3)))}) 안에 팔아야 일시적 2주택 비과세가 됩니다. 잔금일이 이 기한을 넘습니다.`); }
+    else { temp=true; r.push(`일시적 2주택 특례: 다른 주택 취득 후 3년 안(${kd(fmt(addY(nw,3)))}까지)에 양도하므로 충족.`); }
+  } else { ok=false; r.push(cnt===0?'보유 주택 수를 입력하세요.':`세대 보유 주택이 ${cnt}채라 1세대 1주택 비과세 대상이 아닙니다. 다주택자 양도세 중과 적용 여부를 세무사와 확인하세요.`); }
+  if(own>=2) r.push(`보유 기간 약 ${own}년 (2년 이상 충족).`);
+  else { ok=false; r.push(`보유 기간이 ${own}년으로 2년 미만입니다. ${kd(fmt(addY(acq,2)))} 이후 잔금이면 요건을 채웁니다.`); }
+  if(adjAcq){ if(live>=2) r.push(`조정대상지역 취득분이라 거주 2년 필요: ${live}년 거주로 충족.`); else { ok=false; r.push(`조정대상지역에서 취득해 실거주 2년이 필요한데 ${live}년입니다.`); } }
+  let level, title;
+  if(ok && v.price>1200000000){ level='warn'; title='비과세, 다만 12억 초과분은 과세'; r.push(`양도가액 ${krw(v.price)}원 중 12억 원을 넘는 부분 비율만큼 과세됩니다(장기보유특별공제 적용 가능).`); }
+  else if(ok){ level='ok'; title='1세대 1주택 비과세 예상'; }
+  else { level='bad'; title='비과세 요건 미충족 예상'; }
+  return {level,title,r,one: cnt===1 && hh, temp, own, live};
+}
+const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+/* ---------- 조합원 자격 ---------- */
+const STAGES=['구역지정·추진위','조합설립인가','사업시행인가','관리처분인가','착공·이주'];
+function redev(v,h){
+  const type=$('d_type').value, stage=+$('d_stage').value, after2018=$('d_2018').checked, ex=$('d_ex').value;
+  const r=[]; let level, title, from;
+  if(v.redev==='none'){ return {level:'', title:'정비구역 아님', r:['「계약서 작성」에서 정비사업 구역을 재건축 또는 재개발로 고르면 진단합니다.'], stage, from:9, off:true}; }
+  from = type==='rebuild' ? 1 : (after2018 ? 3 : 9);
+  const limited = v.over && stage>=from;
+  if(!v.over){ r.push('투기과열지구가 아니어서 조합원 지위 양도 제한(제39조 제2항)이 적용되지 않습니다.'); }
+  else if(from===9){ r.push('2018년 1월 24일 전에 최초 사업시행계획인가를 신청한 재개발 구역은 관리처분인가 후 양도 제한이 적용되지 않습니다.'); }
+  else if(!limited){ r.push(`투기과열지구 ${type==='rebuild'?'재건축은 조합설립인가':'재개발은 관리처분계획인가'} 후부터 양도가 제한되는데, 아직 그 전 단계입니다. 단, 잔금·등기 전에 해당 인가가 나면 제한될 수 있어 일정 확인이 필요합니다.`); }
+  let excepted=false;
+  if(limited){
+    r.push(`투기과열지구 ${type==='rebuild'?'재건축':'재개발'}이 ${STAGES[from]} 이후라 원칙적으로 매수인은 조합원이 될 수 없고 현금청산 대상입니다.`);
+    const s1 = h.one && h.own>=10 && h.live>=5;
+    if(s1){ excepted=true; r.push(`예외 충족: 매도인이 1세대 1주택자이고 소유 ${h.own}년(10년 이상)·거주 ${h.live}년(5년 이상).`); }
+    else r.push(`10년 소유·5년 거주 예외: ${h.one?'1세대 1주택':'1세대 1주택 아님'}, 소유 ${h.own}년, 거주 ${h.live}년으로 미충족.`);
+    if(ex!=='none'){ excepted=true; r.push('선택한 예외 사유(시행령 제37조)에 해당하면 양도 가능합니다. 조합과 구청에 증빙서류(재직·진단·출입국 기록 등)로 미리 확인받으세요.'); }
+  }
+  if($('d_win').checked){ r.push('매수인 세대가 5년 안에 투기과열지구 정비사업 분양에 당첨된 적이 있으면 이 구역에서 분양 신청을 할 수 없어 현금청산될 수 있습니다(제72조 제6항).'); }
+  if($('d_multi').checked){ r.push('공유 주택이거나 매도인이 구역 안에 여러 물건을 가진 경우, 여럿을 합쳐 조합원 1명으로 봅니다. 매수인이 단독 분양권을 받지 못할 수 있습니다(제39조 제1항).'); }
+  if($('d_split').checked){ r.push('권리산정기준일 이후 지분 쪼개기로 생긴 물건은 분양권 없이 현금청산될 수 있습니다(제77조).'); }
+  const hard = $('d_win').checked || $('d_split').checked;
+  if(limited && !excepted){ level='bad'; title='조합원 자격 승계 불가 예상'; }
+  else if(hard){ level='bad'; title='분양권을 못 받을 위험이 큼'; }
+  else if($('d_multi').checked || (v.over && !limited && from!==9)){ level='warn'; title='승계 가능, 추가 확인 필요'; }
+  else { level='ok'; title= excepted ? '예외에 해당해 승계 가능 예상' : '조합원 지위 승계 가능 예상'; }
+  return {level,title,r,stage,from:v.over?from:9};
+}
+
+/* ---------- 서류 ---------- */
+const L = {
+  iros:['인터넷등기소','https://www.iros.go.kr'], gov:['정부24','https://www.gov.kr'], wetax:['위택스','https://www.wetax.go.kr'],
+  home:['홈택스','https://www.hometax.go.kr'], eum:['토지이음','https://www.eum.go.kr'], rtms:['부동산거래관리시스템','https://rtms.molit.go.kr'],
+  rt:['실거래가 공개시스템','https://rt.molit.go.kr'], fam:['전자가족관계등록시스템','https://efamily.scourt.go.kr'], eais:['세움터','https://www.eais.go.kr']
+};
+const DOCS = [
+ {w:0,who:'매수인 확인',n:'등기사항전부증명서 (집합건물)',where:['iros'],how:'인터넷등기소에서 주소로 검색해 열람·발급 (수수료 약 700~1,000원)',note:'갑구에서 소유자와 가압류·가처분·경매·신탁 여부, 을구에서 근저당 금액을 봅니다. 계약 당일과 잔금 직전에 다시 떼어 보세요.'},
+ {w:0,who:'매수인 확인',n:'건축물대장 (전유부)',where:['gov','eais'],how:'정부24 또는 세움터에서 무료 발급',note:'위반건축물 표시와 전용면적이 계약서와 같은지 확인합니다.'},
+ {w:0,who:'매수인 확인',n:'토지이용계획확인원',where:['eum'],how:'토지이음에서 주소로 열람',note:'토지거래허가구역, 정비구역, 투기과열지구 지정 여부를 확인합니다.'},
+ {w:0,who:'매수인 확인',n:'실거래가 조회',where:['rt'],how:'같은 단지·같은 면적의 최근 거래가와 비교',note:''},
+ {w:0,who:'매도인 제출',n:'국세·지방세 완납증명서',where:['home','wetax'],how:'매도인이 홈택스·위택스 또는 세무서·주민센터에서 발급',note:'체납이 있으면 잔금 후에도 압류가 남을 수 있습니다.'},
+ {w:0,who:'매수인 확인',n:'관리비 체납 확인',where:[],how:'관리사무소에 문의',note:'공용부분 체납 관리비는 매수인이 떠안을 수 있습니다.'},
+ {w:0,who:'매수인 확인',n:'전입세대 확인서',where:[],how:'주민센터 방문 (소유자 또는 매매계약서를 가진 매수인 발급 가능)',note:'등기부에 안 보이는 세입자가 있는지 확인합니다.',c:v=>v.tenant||v.dep>0},
+ {w:0,who:'공통',n:'토지거래계약 허가 신청',where:[],how:'관할 시·군·구청에 허가신청서, 토지이용계획서, 자금조달계획서 제출',note:'허가 전 계약은 효력이 없고, 허가 후 2년 실거주 의무가 붙습니다.',c:v=>v.ltp},
+ {w:0,who:'매수인 확인',n:'조합 사무실 방문 확인',where:[],how:'조합원 명부, 분양신청 여부, 권리가액·추정 분담금, 이주비 대출 현황 확인',note:'조합마다 승계 서류와 절차가 다릅니다.',c:v=>v.redev!=='none'},
+
+ {w:1,who:'매도인',n:'신분증, 도장',how:'소유자 본인이 직접 참석',note:'등기부상 소유자와 신분증이 같은지 확인. 신분증 진위는 정부24에서 확인할 수 있습니다.'},
+ {w:1,who:'매도인',n:'등기권리증(등기필증) 또는 등기필정보',how:'제시만 하고 보관은 매도인',note:'진짜 소유자인지 확인하는 용도입니다.'},
+ {w:1,who:'매도인',n:'소유자 명의 계좌',how:'계약금은 반드시 등기부상 소유자 명의 계좌로 송금',note:''},
+ {w:1,who:'매수인',n:'신분증, 도장, 계약금',how:'계약금은 계좌 이체로 기록을 남기기',note:''},
+ {w:1,who:'대리인',n:'위임장(인감 날인) + 소유자 인감증명서 + 대리인 신분증',how:'소유자가 주민센터에서 인감증명서 발급',note:'대리 계약이면 소유자와 영상통화나 전화로 직접 의사를 확인하세요.'},
+
+ {w:2,who:'매도인',n:'등기권리증(등기필증) 또는 등기필정보',how:'원본을 법무사에게 전달',note:''},
+ {w:2,who:'매도인',n:'부동산 매도용 인감증명서',how:'매도인 본인이 주민센터 방문. 매수인 성명·주민등록번호·주소를 적어야 발급',note:'발급 후 3개월 이내. 본인서명사실확인서(정부24 전자본인서명확인서 포함)로 대신할 수 있습니다.'},
+ {w:2,who:'매도인',n:'인감도장, 신분증',how:'',note:''},
+ {w:2,who:'매도인',n:'주민등록초본 (주소 변동 이력 포함)',where:['gov'],how:'정부24, 무인민원발급기, 주민센터',note:'등기부 주소와 현재 주소가 다를 때 필요합니다.'},
+ {w:2,who:'매도인',n:'대출 상환금액 확인서',how:'근저당을 설정한 은행에서 잔금 전날 또는 당일 발급',note:'잔금 중 상환액을 은행에 바로 보내고 말소를 함께 신청합니다.',c:v=>v.mort>0},
+ {w:2,who:'매도인',n:'열쇠·현관 비밀번호, 관리비·공과금 정산 영수증',how:'관리사무소에서 정산',note:''},
+ {w:2,who:'매수인',n:'신분증, 도장, 주민등록등본',where:['gov'],how:'정부24, 무인민원발급기, 주민센터',note:''},
+ {w:2,who:'매수인',n:'가족관계증명서',where:['fam','gov'],how:'전자가족관계등록시스템 또는 정부24',note:'생애최초 취득세 감면, 공동명의 등에서 요구됩니다.'},
+ {w:2,who:'매수인',n:'잔금, 취득세·등기 비용',how:'취득세는 잔금일부터 60일 안에 신고·납부 (보통 법무사가 대행)',note:'소유권이전등기도 잔금일부터 60일 안에 신청해야 과태료가 없습니다.'},
+ {w:2,who:'중개사 · 당사자',n:'부동산거래 신고필증',where:['rtms'],how:'계약일부터 30일 안에 신고. 중개 거래는 중개사가 신고',note:'등기할 때 필요합니다.'},
+ {w:2,who:'매수인',n:'주택취득 자금조달계획서 (+ 증빙)',where:['rtms'],how:'거래 신고 때 함께 제출',note:'규제지역은 금액과 관계없이, 그 밖의 지역은 6억 원 이상일 때 제출. 투기과열지구는 예금잔액증명서 등 증빙도 냅니다.',c:v=>v.over||v.adj||v.price>=600000000},
+ {w:2,who:'매수인',n:'토지거래허가증',how:'허가받은 관청에서 수령',note:'등기 신청에 첨부합니다.',c:v=>v.ltp},
+ {w:2,who:'매도인 · 매수인',n:'조합원 지위 승계(명의변경) 서류',how:'조합 양식 신청서, 매매계약서 사본, 이전 후 등기사항증명서, 인감증명서 등을 조합에 제출',note:'이주비 대출을 승계하면 해당 은행의 승계 서류도 필요합니다.',c:v=>v.redev!=='none'},
+ {w:2,who:'매수인',n:'임대차계약서 사본, 보증금 승계 확인',how:'매도인에게서 받음',note:'',c:v=>v.tenant||v.dep>0}
+];
+const WHEN=['계약 전에 떼어 볼 서류','계약하는 날','잔금·등기하는 날'];
+let ticks={};
+
+function renderDocs(v){
+  const list=DOCS.map((d,i)=>({...d,i})).filter(d=>!d.c||d.c(v));
+  $('docs').innerHTML = `<div class="cols">${WHEN.map((w,wi)=>`<div><h3 class="when">${w}</h3>${list.filter(d=>d.w===wi).map(d=>`
+   <div class="doc ${ticks['d'+d.i]?'done':''}"><input type="checkbox" data-doc="${d.i}" aria-label="${esc(d.n)} 준비 완료" ${ticks['d'+d.i]?'checked':''}>
+   <div><div class="who">${d.who}</div><div class="name"><b>${d.n}</b></div>
+   <div class="meta">${d.how}${(d.where||[]).map(k=>` · <a href="${L[k][1]}" target="_blank" rel="noopener">${L[k][0]}</a>`).join('')}</div>
+   ${d.note?`<div class="meta">${d.note}</div>`:''}</div></div>`).join('')}</div>`).join('')}</div>`;
+  return list;
+}
+
+/* ---------- 주의사항 ---------- */
+function checks(v,h,rd){
+  const c=[];
+  const add=(lv,title,body)=>c.push({lv,title,body});
+  add(0,'등기부의 소유자와 계약 상대가 같은 사람인지','신분증, 등기권리증을 대조하고 계약금은 소유자 명의 계좌로만 보내세요. 공동명의면 공유자 전원이 서명하거나 위임해야 합니다.');
+  add(0,'계약 당일과 잔금 직전에 등기부 다시 확인','그 사이 가압류·가처분·추가 근저당이 생겼는지 봅니다. 신탁등기가 있으면 신탁회사 동의 없이는 계약할 수 없습니다.');
+  if(v.bal<0) add(0,'대금 합계가 매매대금보다 큽니다','계약금·중도금·승계 금액의 합이 매매대금을 넘습니다. 금액을 다시 확인하세요.');
+  if(v.price && v.down/v.price<0.05) add(1,'계약금이 매매대금의 5% 미만','계약금이 적으면 매도인이 배액을 물고 쉽게 해제할 수 있습니다. 보통 10%로 합니다.');
+  if(v.mort>0) add(0,`근저당 ${krw(v.mort)}원 말소 조건 명시`,'잔금에서 상환하고 같은 날 말소 신청하도록 특약에 넣고, 은행 상환금액 확인서를 받아 직접 송금하세요.');
+  if(v.mort>0 && v.price && v.mort>v.price*0.7) add(1,'채권최고액이 매매대금의 70%를 넘음','실제 대출 잔액이 잔금보다 많으면 말소가 안 될 수 있습니다. 대출 잔액을 먼저 확인하세요.');
+  if(v.tenant) add(0,'세입자의 계약갱신요구권','매수인이 소유권이전등기를 마치기 전에 세입자가 갱신을 요구하면, 매수인 실거주를 이유로 거절하기 어렵다는 판례가 있습니다. 퇴거 일정을 확인하고 특약에 적으세요.');
+  if(v.ltp) add(0,'토지거래허가 전에는 계약 효력이 없음','허가를 받지 못하면 무효이고, 허가 후 2년간 직접 거주해야 해 전세를 끼고 사는 방식은 안 됩니다.');
+  if(v.over||v.adj) add(1,'규제지역 대출·세금 규정','담보인정비율(LTV)·DSR 한도, 다주택자 취득세 중과, 자금조달계획서 증빙이 적용됩니다. 잔금 대출 가능 금액을 계약 전에 은행에서 확인하세요.');
+  if(!rd.off){
+    add(rd.level==='bad'?0:rd.level==='warn'?1:2,`조합원 자격: ${rd.title}`, rd.r.join(' '));
+    add(1,'재개발·재건축 비용 구조 확인','권리가액, 추정 분담금, 이주비 대출 승계 여부, 조합원 분양 신청을 이미 했는지 조합에서 직접 확인하세요.');
+  }
+  add(h.level==='bad'?1:2,`매도인 양도세: ${h.title}`, h.level==='bad'?'매도인이 세금 때문에 잔금일 변경이나 해제를 요구할 수 있습니다. 매도인에게 세무 상담 여부를 물어 보세요.':'잔금일이 바뀌면 보유·거주 기간 계산도 달라집니다.');
+  if(!v.agent) add(1,'직거래는 확인 책임이 모두 당사자에게','중개사 공제(보증) 보호가 없습니다. 법무사에게 등기와 함께 권리관계 검토를 맡기는 것을 권합니다.');
+  else add(2,'중개사 등록 여부와 공제증서','등록된 개업공인중개사인지 확인하고 중개대상물 확인·설명서와 공제증서 사본을 받으세요.');
+  add(1,'가계약금도 계약이 될 수 있음','문자로 주소·금액·잔금일이 합의되고 돈이 오가면 계약이 성립한 것으로 볼 수 있습니다.');
+  add(2,'기한 메모','거래 신고: 계약일부터 30일 · 취득세 신고·납부: 잔금일부터 60일 · 소유권이전등기: 잔금일부터 60일 · 매도인 양도세 예정신고: 양도한 달의 말일부터 2개월.');
+  add(2,'관리비·공과금, 시설 상태','관리사무소에서 체납과 선수관리비를 확인하고, 누수·결로·보일러 상태를 직접 보세요.');
+  return c.sort((a,b)=>a.lv-b.lv);
+}
+const LV=[['필수','bad'],['주의','warn'],['참고','']];
+
+/* ---------- 렌더 ---------- */
+function verdict(o){ return `<div class="verdict"><div class="big ${o.level}">${o.title}</div><ul class="reasons">${o.r.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }
+
+function render(){
+  const v=vals();
+  ['price','down','mid'].forEach(k=>{ const n=num('m_'+k); $('h_'+k).textContent = n?`금 ${krw(n)}원정`:''; });
+  $('m_bal').value = won(v.bal);
+  $('h_bal').textContent = v.bal<0 ? '합계가 매매대금보다 큽니다' : v.bal?`금 ${krw(v.bal)}원정`:'';
+  $('h_bal').className = 'hint'+(v.bal<0?' bad':'');
+  TERMS.forEach(x=>{ const show=x.when(v); document.querySelector(`[data-term="${x.id}"]`).hidden=!show; $('tx_'+x.id).textContent=x.text(v); });
+  $('paper').innerHTML = contract(v);
+
+  const h=house(v); $('houseOut').innerHTML = verdict(h) + `<p class="note">10년 소유·5년 거주 예외(조합원 지위)는 이 결과의 1세대 1주택 여부를 씁니다.</p>`;
+  if(v.redev!=='none' && $('d_type').value!==v.redev) $('d_type').value=v.redev;
+  const rd=redev(v,h);
+  $('d_link').textContent = `1세대 1주택: ${h.one?'예':'아니오'} · 소유 ${h.own}년 · 거주 ${h.live}년 (「1세대 1주택」 탭의 입력값)`;
+  $('redevOut').innerHTML = (rd.off?'':`<div class="steps">${STAGES.map((s,i)=>`<span class="${i===rd.stage?'on':''} ${i<rd.from?'free':''}">${s}</span>`).join('')}</div><p class="note">초록 단계까지는 자유롭게 양도, 그 이후는 투기과열지구에서 제한됩니다. 굵은 칸이 현재 단계입니다.</p>`) + verdict(rd);
+
+  const list=renderDocs(v);
+  const cs=checks(v,h,rd);
+  const must=cs.filter(x=>x.lv===0).length;
+  $('checkTitle').textContent = `확인할 주의사항 ${cs.length}가지, 그중 필수 ${must}가지`;
+  $('checks').innerHTML = LV.map((l,li)=>{ const g=cs.filter(x=>x.lv===li); return g.length?`<div>${g.map(x=>`<div class="item"><div class="tag ${l[1]}">${l[0]}</div><div><b>${esc(x.title)}</b><p>${x.body}</p></div></div>`).join('')}</div>`:''; }).join('');
+
+  const done=list.filter(d=>ticks['d'+d.i]).length;
+  $('chips').innerHTML = [
+    `<span class="chip">매매대금 <b>${v.price?krw(v.price)+'원':'-'}</b></span>`,
+    rd.off?'':`<span class="chip">조합원 자격 <b class="${rd.level}">${rd.title}</b></span>`,
+    `<span class="chip">매도인 1주택 <b class="${h.level}">${h.title}</b></span>`,
+    `<span class="chip">필수 확인 <b class="bad">${must}건</b></span>`,
+    `<span class="chip">서류 준비 <b>${done}/${list.length}</b></span>`
+  ].join('');
+  save();
+}
+
+/* ---------- 저장 ---------- */
+const fields=()=>[...document.querySelectorAll('main input[id],main select[id],main textarea[id]')].filter(e=>!e.readOnly);
+function save(){ try{ const o={}; fields().forEach(e=>o[e.id]=e.type==='checkbox'?e.checked:e.value); localStorage.setItem(KEY,JSON.stringify({f:o,ticks})); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(!s) return; ticks=s.ticks||{}; for(const [k,val] of Object.entries(s.f||{})){ const e=$(k); if(!e) continue; if(e.type==='checkbox') e.checked=!!val; else e.value=val; } }catch(e){} }
+load();
+
+/* ---------- 탭 ---------- */
+const TABS=['write','docs','redev','house','check'];
+function show(){
+  const h=location.hash.slice(1), cur=TABS.includes(h)?h:'write';
+  TABS.forEach(x=>{ $('p-'+x).hidden = x!==cur; });
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.t===cur));
+}
+$('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) location.hash=b.dataset.t; });
+addEventListener('hashchange',show);
+show();
+
+document.addEventListener('input',e=>{ if(e.target.closest('main')) render(); });
+document.addEventListener('change',e=>{
+  const d=e.target.dataset?.doc;
+  if(d!==undefined){ ticks['d'+d]=e.target.checked; }
+  if(e.target.closest('main')) render();
+});
+$('reset').addEventListener('click',()=>{
+  if($('reset').dataset.arm!=='1'){ $('reset').dataset.arm='1'; $('reset').textContent='한 번 더 누르면 지워집니다'; setTimeout(()=>{ $('reset').dataset.arm=''; $('reset').textContent='모두 지우기'; },3000); return; }
+  fields().forEach(e=>{ if(e.type==='checkbox') e.checked = e.id.startsWith('tk_') ? (TERMS.find(x=>'tk_'+x.id===e.id)?.on===1) : false; else if(e.tagName==='SELECT') e.selectedIndex=0; else e.value=''; });
+  ticks={}; $('reset').dataset.arm=''; $('reset').textContent='모두 지우기'; render(); toast('입력 내용을 지웠습니다');
+});
+
+/* ---------- 내보내기 ---------- */
+let tt;
+function toast(m){ const el=$('toast'); el.textContent=m; el.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('on'),2200); }
+function fileHTML(){
+  const css=[...document.styleSheets[document.styleSheets.length-1].cssRules].map(r=>r.cssText).filter(s=>s.startsWith('.paper')).join('\n');
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>부동산 매매계약서</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#e9e9e6;font-family:"Noto Serif KR",serif}${css}
+.paper{box-shadow:none;margin:20px auto}.bar{text-align:center;padding:16px}.bar button{font:16px sans-serif;padding:10px 20px;cursor:pointer}
+@page{size:A4;margin:14mm}@media print{body{background:#fff}.bar{display:none}.paper{margin:0;padding:0;max-width:none}.paper .blank{color:#fff}}</style></head>
+<body><div class="bar"><button onclick="print()">인쇄하기</button></div><div class="paper">${$('paper').innerHTML}</div></body></html>`;
+}
+let dl=null;
+$('save').addEventListener('click',async()=>{
+  if(!dl) return;
+  const name=($('p_addr').value.trim().split(',').pop().trim()||'아파트').replace(/[\\/:*?"<>|]/g,'');
+  try{ await dl.save({filename:`매매계약서_${name}.html`, data:fileHTML()}); toast('저장했습니다. 파일을 열어 인쇄하세요'); }
+  catch(e){ if(e?.code==='declined') toast('저장을 취소했습니다'); else if(e?.code==='rate_limited') toast('잠시 후 다시 눌러 주세요'); else { $('save').hidden=true; toast('이 화면에서는 저장할 수 없어요. 복사 버튼을 쓰세요'); } }
+});
+$('copy').addEventListener('click',async()=>{
+  try{ await navigator.clipboard.writeText($('paper').innerText); toast('계약서 내용을 복사했습니다'); }
+  catch(e){ toast('복사하지 못했습니다'); }
+});
+(async()=>{ try{ dl = await window.claude?.use?.('downloads'); }catch(e){ dl=null; } if(dl){ $('save').hidden=false; } else { $('savehint').textContent='이 화면에서는 파일 저장을 쓸 수 없어 복사 버튼만 보입니다.'; } })();
+
+addEventListener('claude:export',e=>{
+  const v=vals(); const list=DOCS.map((d,i)=>({...d,i})).filter(d=>!d.c||d.c(v));
+  e.detail.setRows('#docs', list.map(d=>({'시점':WHEN[d.w],'대상':d.who,'서류':d.n,'발급 방법':d.how,'참고':d.note,'준비':ticks['d'+d.i]?'완료':''})));
+});
+
+render();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

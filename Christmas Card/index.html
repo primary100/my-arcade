@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>크리스마스 카드 만들기</title>
+<meta name="claude:search" content="직접 글을 써서 완성하는 크리스마스 카드 편집기입니다. 눈 내리는 밤, 레드 벨벳, 새벽 핑크, 오로라 숲 네 가지 일러스트 디자인 중 하나를 고르고 받는 사람, 메시지, 보내는 사람을 입력하면 카드에 바로 반영됩니다. 반짝이는 트리와 눈 덮인 마을 그림 위에 손글씨 글꼴로 문구가 들어가며, 완성한 카드는 인쇄용 PNG 이미지로 저장할 수 있습니다. 성탄 카드, 연하장, 디지털 엽서 만들기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hi+Melody&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1a36;--deep:#081229;--panel:#14264c;--line:#2a4273;--ink:#f6f2ea;--soft:#b9c6e2;--red:#d8303f;--gold:#f0c75e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+header{background:var(--deep);padding-block:22px 18px;border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,42px)/1.1 "Gowun Batang",serif;margin:0 0 8px}
+h1 i{font:400 1.15em/1 "Great Vibes",cursive;color:var(--gold);font-style:normal;margin-left:10px}
+.steps{display:flex;flex-wrap:wrap;gap:8px 6px;margin:0;padding:0;list-style:none;color:var(--soft)}
+.steps li{display:flex;align-items:center;gap:6px}
+.steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px}
+.steps li+li::before{content:"";width:18px;height:1px;background:var(--line);margin-right:4px}
+main{padding-block:28px 56px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.stage{position:sticky;top:16px;display:grid;justify-items:center;gap:14px}
+.card{position:relative;width:min(100%,540px);aspect-ratio:5/7;border-radius:14px;overflow:hidden;box-shadow:0 30px 70px -20px #000a,0 0 0 1px #ffffff14}
+.card canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#snowfx{pointer-events:none}
+.hint{color:var(--soft);font-size:14px;text-align:center;margin:0}
+form{display:grid;gap:22px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend,.lab{font:700 17px/1.3 "Gowun Batang",serif;padding:0;margin-bottom:10px}
+label{display:grid;gap:6px;color:var(--soft);font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+input[type=text],textarea{width:100%;font:16px/1.5 "Gowun Dodum",sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:11px 13px;min-height:46px}
+textarea{resize:vertical;min-height:150px}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:transparent}
+.count{justify-self:end;font-size:13px;color:var(--soft)}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.themes button{padding:0;border:2px solid transparent;border-radius:12px;background:var(--deep);overflow:hidden;cursor:pointer;color:var(--ink);font:14px/1.3 "Gowun Dodum",sans-serif;display:grid}
+.themes img{width:100%;aspect-ratio:5/7;object-fit:cover;object-position:top;display:block}
+.themes span{padding:7px 4px}
+.themes [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px #f0c75e33}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button,.seg button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:15px/1.2 "Gowun Dodum",sans-serif;cursor:pointer}
+.chips button:hover,.seg button:hover{border-color:var(--gold)}
+.chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--gold);color:#2a1d05;border-color:var(--gold)}
+#fonts button{font-size:19px}
+.seg{display:inline-flex;gap:6px}
+.opts{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto;gap:18px;align-items:end}
+input[type=range]{width:100%;accent-color:var(--gold);height:44px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:var(--ink)}
+.tog input{width:22px;height:22px;accent-color:var(--gold)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:6px;border-top:1px solid var(--line);padding-top:20px}
+.btn{min-height:48px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:16px/1.2 "Gowun Dodum",sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;padding-inline:26px}
+.btn.main:hover{background:#e84352}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#status{flex-basis:100%;margin:0;font-size:14px;color:var(--soft);min-height:1.4em}
+.note{font-size:13px;color:var(--soft);margin:0}
+footer{background:var(--deep);border-top:1px solid var(--line);padding-block:20px;color:var(--soft);font-size:14px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.stage{position:static}.card{width:min(100%,460px)}}
+@media(max-width:520px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.opts{grid-template-columns:minmax(0,1fr) auto}.opts>:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>크리스마스 카드 만들기<i>Merry Christmas</i></h1>
+    <ol class="steps">
+      <li><b>1</b>디자인 고르기</li>
+      <li><b>2</b>글 쓰기</li>
+      <li><b>3</b>이미지로 저장</li>
+    </ol>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap grid">
+    <section class="stage" aria-label="카드 미리보기">
+      <div class="card">
+        <canvas id="cv" width="1000" height="1400" role="img" aria-label="완성된 크리스마스 카드 미리보기"></canvas>
+        <canvas id="snowfx" aria-hidden="true"></canvas>
+      </div>
+      <p class="hint">입력한 글이 카드에 바로 반영됩니다. 내리는 눈은 미리보기에만 보여요.</p>
+    </section>
+
+    <form id="f" autocomplete="off">
+      <fieldset>
+        <legend>디자인</legend>
+        <div class="themes" id="themes"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>카드 머리글</legend>
+        <div class="row">
+          <label>큰 제목<input type="text" id="title" maxlength="30"></label>
+          <label>작은 문구<input type="text" id="sub" maxlength="40"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>보내는 마음</legend>
+        <label>받는 사람<input type="text" id="to" maxlength="30" placeholder="예: 사랑하는 엄마께"></label>
+        <div class="lab" style="margin:6px 0 0;font-size:15px">추천 문구로 시작하기</div>
+        <div class="chips" id="presets"></div>
+        <label>메시지<textarea id="msg" maxlength="300" placeholder="전하고 싶은 마음을 적어 주세요. 줄바꿈도 그대로 들어갑니다."></textarea></label>
+        <span class="count" id="count">0 / 300</span>
+        <label>보내는 사람<input type="text" id="from" maxlength="30" placeholder="예: 막내딸 지수 올림"></label>
+        <p class="note">처음 보이는 이름과 문구는 예시입니다. 자유롭게 바꿔 주세요.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>글꼴과 모양</legend>
+        <div class="chips" id="fonts"></div>
+        <div class="opts">
+          <label>글자 크기<input type="range" id="size" min="30" max="60" step="1"></label>
+          <div class="seg" id="align" role="group" aria-label="정렬">
+            <button type="button" data-v="left">왼쪽 정렬</button>
+            <button type="button" data-v="center">가운데</button>
+          </div>
+          <label class="tog"><input type="checkbox" id="snow">눈 내리기</label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" class="btn main" id="save">이미지로 저장 (PNG)</button>
+        <button type="button" class="btn" id="undo" disabled>되돌리기</button>
+        <button type="button" class="btn" id="reset">처음 상태로</button>
+        <p id="status" role="status">저장하면 5×7인치 엽서로 선명하게 인쇄되는 2000×2800px 이미지가 만들어집니다.</p>
+      </div>
+    </form>
+  </div>
+</main>
+
+<footer class="band"><div class="wrap">작성 중인 글은 이 브라우저에 자동으로 보관되어, 다시 열어도 이어서 쓸 수 있어요.</div></footer>
+
+<script>
+{
+const W = 1000, H = 1400;
+
+const THEMES = {
+  night:  {name:'눈 내리는 밤', sky:['#081430','#1c3a6e','#5d7fb5'], far:'#8399c4', far2:'#b4c5e4', hill:'#e8eff9', paper:'#fbfcff', shade:'#a9bcdc', title:'#ffe6a1', glow:'#ffd36a', sub:'#e9eefb', ink:'#22304a', acc:'#b4182b', gold:'#e6b54a', wall:'#8c5a44', roof:'#4a2f2c', tree:['#0a3a28','#22744b'], moon:1, stars:1},
+  red:    {name:'레드 벨벳', sky:['#3a0510','#86121f','#c9453f'], far:'#d48682', far2:'#efc1b9', hill:'#fcefec', paper:'#fffaf7', shade:'#e6bdb7', title:'#fff0cc', glow:'#ffcf7a', sub:'#ffe9e4', ink:'#4f1119', acc:'#a3172a', gold:'#d9a740', wall:'#6e4a3a', roof:'#3a2522', tree:['#0c3c2a','#247a4f'], moon:1, stars:.8},
+  pink:   {name:'새벽 핑크', sky:['#e48f99','#f5c3bd','#fdeee6'], far:'#eebcbf', far2:'#f7d9d5', hill:'#fff7f4', paper:'#fffdfb', shade:'#efcdcd', title:'#8f2439', glow:'#ffffff', sub:'#7a3a45', ink:'#57262f', acc:'#c23a52', gold:'#d4a24c', wall:'#c98d78', roof:'#8a4c4f', tree:['#1b5640','#46936a'], moon:0, stars:.35},
+  aurora: {name:'오로라 숲', sky:['#03121a','#0a3140','#1f6b6d'], far:'#4b868b', far2:'#86b5b4', hill:'#e6f3f2', paper:'#fbfefd', shade:'#a7cbcb', title:'#f4f8ff', glow:'#8ff0cf', sub:'#d5f2ec', ink:'#173238', acc:'#c22a3c', gold:'#f0c45a', wall:'#7b5544', roof:'#33292a', tree:['#0a3a2e','#23785a'], moon:0, stars:1, aur:1}
+};
+
+const FONTS = [
+  {id:'pen',      name:'손글씨 펜',  fam:'Nanum Pen Script', k:1.3},
+  {id:'gaegu',    name:'동글동글',   fam:'Gaegu',            k:1.08},
+  {id:'batang',   name:'고운 바탕',  fam:'Gowun Batang',     k:.9},
+  {id:'myeongjo', name:'나눔명조',   fam:'Nanum Myeongjo',   k:.9},
+  {id:'melody',   name:'하이멜로디', fam:'Hi Melody',        k:1.18}
+];
+
+const PRESETS = [
+  ['가족에게','한 해 동안 늘 든든한 울타리가 되어 주셔서 감사해요.\n우리 가족 모두 건강하고 행복한 크리스마스 보내요.\n새해에도 많이 많이 사랑합니다!'],
+  ['연인에게','너와 함께라서 올겨울은 하나도 춥지 않았어.\n반짝이는 트리보다 네가 더 빛나는 밤,\n메리 크리스마스. 내년에도 우리 함께하자.'],
+  ['친구에게','올해도 내 편이 되어 줘서 고마워, 친구야!\n맛있는 거 많이 먹고 신나는 크리스마스 보내.\n새해에도 지금처럼 자주 웃자!'],
+  ['선생님께','한 해 동안 따뜻한 가르침을 주셔서 진심으로 감사드립니다.\n선생님 덕분에 많이 배우고 자랄 수 있었어요.\n행복한 성탄절과 건강한 새해 맞으세요.'],
+  ['회사·거래처','올 한 해 보내주신 믿음과 성원에 깊이 감사드립니다.\n가정에 평안과 기쁨이 가득한 성탄절 되시길 바랍니다.\n새해에도 변함없는 동행을 부탁드립니다.']
+];
+
+const DEFAULT = {
+  theme:'night', title:'Merry Christmas', sub:'& Happy New Year 2027',
+  to:'사랑하는 지은에게',
+  msg:'올 한 해도 곁에 있어 줘서 정말 고마워.\n따뜻한 코코아처럼 포근한 크리스마스 보내고,\n새해에는 더 많이 웃는 날들만 가득하길 바랄게.',
+  from:'민준 드림', font:'pen', size:44, align:'left', snow:true
+};
+
+/* ---------- illustration (SVG) ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const fx = x => 655 + 22*Math.sin(x/140) + 14*Math.sin(x/53);          // far hill
+const gx = x => 765 + 18*Math.sin(x/190+1) + 8*Math.sin(x/61);          // mid hill
+const hx = x => 848 + 14*Math.sin(x/230+2);                              // ground
+const curve = (f, bottom) => { let d = `M0 ${f(0).toFixed(1)}`; for (let x = 20; x <= W; x += 20) d += ` L${x} ${f(x).toFixed(1)}`; return d + ` L${W} ${bottom} L0 ${bottom}Z`; };
+
+function pine(x, y, h, col, snow){
+  let s = `<rect x="${x-h*.04}" y="${y-h*.12}" width="${h*.08}" height="${h*.14}" fill="#3b2a22"/>`;
+  for (let k = 0; k < 3; k++){
+    const tt = y - h + k*h*.26, bb = tt + h*.44, ww = h*(.2 + k*.09);
+    s += `<path d="M${x} ${tt} L${x-ww} ${bb} Q${x} ${bb-h*.06} ${x+ww} ${bb}Z" fill="${col}"/>`;
+    s += `<path d="M${x} ${tt} L${x+ww} ${bb} Q${x+ww*.4} ${bb-h*.04} ${x} ${bb-h*.05}Z" fill="#000" opacity=".18"/>`;
+    s += `<path d="M${x} ${tt} L${x-ww*.42} ${tt+h*.19} Q${x} ${tt+h*.13} ${x+ww*.42} ${tt+h*.19}Z" fill="${snow}"/>`;
+  }
+  return s;
+}
+
+function house(x, y, s, t){
+  const w = 92*s, h = 60*s, top = y - h;
+  return `
+  <rect x="${x+w*.18}" y="${top-46*s}" width="${12*s}" height="${30*s}" fill="${t.roof}"/>
+  <rect x="${x+w*.18-2*s}" y="${top-50*s}" width="${16*s}" height="${7*s}" fill="#fff"/>
+  <rect x="${x-w/2}" y="${top}" width="${w}" height="${h+8}" fill="${t.wall}"/>
+  <rect x="${x+w*.12}" y="${top}" width="${w*.38}" height="${h+8}" fill="#000" opacity=".2"/>
+  <path d="M${x-w/2-12*s} ${top+6*s} L${x} ${top-48*s} L${x+w/2+12*s} ${top+6*s}Z" fill="${t.roof}"/>
+  <path d="M${x-w/2-14*s} ${top+3*s} L${x} ${top-53*s} L${x+w/2+14*s} ${top+3*s} Q${x+w*.3} ${top-8*s} ${x+w*.12} ${top-2*s} Q${x-w*.1} ${top-12*s} ${x-w/2-14*s} ${top+3*s}Z" fill="#fff"/>
+  <path d="M${x} ${top-53*s} L${x+w/2+14*s} ${top+3*s} Q${x+w*.3} ${top-8*s} ${x+w*.12} ${top-2*s}Z" fill="${t.shade}" opacity=".55"/>
+  <circle cx="${x-w*.24}" cy="${top+h*.42}" r="${30*s}" fill="url(#wg)"/>
+  <circle cx="${x+w*.24}" cy="${top+h*.42}" r="${30*s}" fill="url(#wg)"/>
+  <rect x="${x-w*.24-8*s}" y="${top+h*.28}" width="${16*s}" height="${18*s}" rx="${2*s}" fill="#ffd27a"/>
+  <rect x="${x+w*.24-8*s}" y="${top+h*.28}" width="${16*s}" height="${18*s}" rx="${2*s}" fill="#ffc35c"/>
+  <rect x="${x-7*s}" y="${top+h*.45}" width="${14*s}" height="${h*.55+8}" rx="${6*s}" fill="${t.roof}"/>`;
+}
+
+function star5(cx, cy, R, r){
+  let d = '';
+  for (let i = 0; i < 10; i++){ const a = -Math.PI/2 + i*Math.PI/5, q = i%2 ? r : R; d += (i?'L':'M') + (cx+q*Math.cos(a)).toFixed(1) + ' ' + (cy+q*Math.sin(a)).toFixed(1); }
+  return d + 'Z';
+}
+const sparkle = (x, y, r) => `M${x} ${y-r} Q${x+r*.12} ${y-r*.12} ${x+r} ${y} Q${x+r*.12} ${y+r*.12} ${x} ${y+r} Q${x-r*.12} ${y+r*.12} ${x-r} ${y} Q${x-r*.12} ${y-r*.12} ${x} ${y-r}Z`;
+
+function holly(x, y, s, rot){
+  const leaf = 'M0 0 Q18 -22 38 -14 Q44 -27 60 -18 Q66 -7 82 0 Q66 7 60 18 Q44 27 38 14 Q18 22 0 0Z';
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+    <g transform="rotate(-28)"><path d="${leaf}" fill="#1f6b45"/><path d="M4 0 L76 0" stroke="#5fae7c" stroke-width="2"/></g>
+    <g transform="rotate(18)"><path d="${leaf}" fill="#185a3a"/><path d="M4 0 L76 0" stroke="#4e9a6b" stroke-width="2"/></g>
+    <circle cx="-4" cy="-8" r="11" fill="#c41e30"/><circle cx="12" cy="-12" r="10" fill="#d42a3a"/><circle cx="4" cy="6" r="10" fill="#b0182a"/>
+    <circle cx="-7" cy="-11" r="3" fill="#fff" opacity=".8"/><circle cx="9" cy="-15" r="3" fill="#fff" opacity=".8"/><circle cx="1" cy="3" r="3" fill="#fff" opacity=".7"/>
+  </g>`;
+}
+
+function scene(key){
+  const t = THEMES[key], R = rng(11);
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset=".55" stop-color="${t.sky[1]}"/><stop offset="1" stop-color="${t.sky[2]}"/></linearGradient>
+    <linearGradient id="gnd" gradientUnits="userSpaceOnUse" x1="0" y1="830" x2="0" y2="1010"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="${t.paper}"/></linearGradient>
+    <linearGradient id="tr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${t.tree[1]}"/><stop offset="1" stop-color="${t.tree[0]}"/></linearGradient>
+    <linearGradient id="st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="${t.gold}"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sg"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset=".35" stop-color="#ffd36a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="wg"><stop offset="0" stop-color="#ffcf6b" stop-opacity=".7"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b0"><stop offset="0" stop-color="#ffe08a" stop-opacity=".95"/><stop offset="1" stop-color="#ffd060" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b1"><stop offset="0" stop-color="#ff7b7b" stop-opacity=".9"/><stop offset="1" stop-color="#ff4d5a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b2"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="orn" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+    <clipPath id="cardclip"><rect width="${W}" height="${H}" rx="0"/></clipPath>
+  </defs>
+  <rect width="${W}" height="${H}" fill="${t.paper}"/>
+  <rect width="${W}" height="920" fill="url(#sky)"/>`;
+
+  // aurora
+  if (t.aur){
+    s += `<path d="M-40 330 C 160 180 300 360 520 230 S 860 150 1040 260 L1040 330 C 860 230 700 330 520 320 S 180 290 -40 420Z" fill="#5fe3b0" opacity=".22"/>
+          <path d="M-40 260 C 200 150 360 300 560 190 S 900 120 1040 200 L1040 240 C 880 180 720 270 560 250 S 200 230 -40 320Z" fill="#8ff0cf" opacity=".16"/>
+          <path d="M-40 400 C 220 300 400 420 620 330 S 900 300 1040 360 L1040 390 C 860 350 700 400 600 390 S 240 380 -40 450Z" fill="#7cc8ff" opacity=".14"/>`;
+  }
+  // stars
+  for (let i = 0; i < 110; i++){
+    const x = R()*W, y = R()*620, r = R()*1.7 + .5;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(t.stars*(.3+R()*.7)).toFixed(2)}"/>`;
+  }
+  [[880,300,13],[760,90,9],[140,330,10],[620,420,7],[930,520,8],[300,70,8],[60,520,7]].forEach(([x,y,r])=>{
+    s += `<circle cx="${x}" cy="${y}" r="${r*3}" fill="url(#glow)" opacity="${.35*t.stars+.1}"/><path d="${sparkle(x,y,r)}" fill="#fff" opacity="${.5+.5*t.stars}"/>`;
+  });
+  // moon or dawn glow
+  if (t.moon){
+    s += `<circle cx="92" cy="80" r="115" fill="url(#glow)" opacity=".28"/><circle cx="92" cy="80" r="28" fill="#fff8e6"/>
+          <circle cx="83" cy="72" r="5" fill="#e9dcc0" opacity=".7"/><circle cx="100" cy="90" r="7" fill="#e9dcc0" opacity=".55"/><circle cx="103" cy="68" r="3" fill="#e9dcc0" opacity=".6"/>`;
+  } else if (!t.aur){
+    s += `<ellipse cx="500" cy="660" rx="520" ry="240" fill="url(#glow)" opacity=".55"/>`;
+  }
+  // far mountains & hills
+  s += `<path d="M0 640 L110 560 L200 615 L320 520 L440 600 L560 545 L690 615 L800 530 L905 595 L1000 552 L1000 920 L0 920Z" fill="${t.far}" opacity=".55"/>
+        <path d="M320 520 L352 546 L336 544 L322 556 L306 548 L290 552Z M800 530 L834 556 L818 553 L804 564 L788 556 L772 560Z" fill="#fff" opacity=".7"/>
+        <path d="${curve(fx,920)}" fill="${t.far2}"/>`;
+  for (let x = 6; x < W; x += 22 + R()*16) s += pine(x, fx(x)+6, 34 + R()*22, t.far, t.far2);
+  // mid hill
+  s += `<path d="${curve(gx,960)}" fill="${t.hill}"/>
+        <path d="M0 ${gx(0)+18} C 200 ${gx(200)+4} 300 ${gx(300)+40} 520 ${gx(520)+30} S 860 ${gx(860)+10} 1000 ${gx(1000)+30} L1000 960 L0 960Z" fill="${t.shade}" opacity=".35"/>`;
+  s += house(165, gx(165)+6, 1, t) + house(285, gx(285)+8, .78, t) + house(800, gx(800)+6, .95, t) + house(915, gx(915)+8, .74, t);
+  [[60,1.9],[370,1.25],[650,1.3],[715,1.05],[980,2.1]].forEach(([x,k])=> s += pine(x, gx(x)+14, 92*k, t.tree[0], '#ffffff'));
+  // ground
+  s += `<path d="${curve(hx,H)}" fill="url(#gnd)"/>
+        <ellipse cx="575" cy="858" rx="250" ry="20" fill="${t.shade}" opacity=".55"/>
+        <path d="M0 ${hx(0)+30} C 140 ${hx(140)+10} 240 ${hx(240)+46} 380 ${hx(380)+34} C 300 ${hx(300)+60} 120 ${hx(120)+56} 0 ${hx(0)+70}Z" fill="${t.shade}" opacity=".3"/>
+        <path d="M1000 ${hx(1000)+26} C 880 ${hx(880)+12} 780 ${hx(780)+42} 660 ${hx(660)+38} C 760 ${hx(760)+64} 900 ${hx(900)+60} 1000 ${hx(1000)+64}Z" fill="${t.shade}" opacity=".3"/>`;
+  // main tree
+  s += `<rect x="482" y="820" width="36" height="42" fill="#4a3022"/><rect x="500" y="820" width="18" height="42" fill="#000" opacity=".2"/>
+        <circle cx="500" cy="590" r="330" fill="url(#sg)" opacity=".45"/>`;
+  const tiers = [[600,835,470],[500,705,370],[410,585,270],[335,475,176]];
+  tiers.forEach(([yt,yb,w])=>{
+    const L = 500 - w/2, Rr = 500 + w/2;
+    s += `<path d="M500 ${yt} C ${500-w*.16} ${yt+(yb-yt)*.45} ${L+w*.06} ${yb-14} ${L} ${yb} Q${500-w/4} ${yb-16} 500 ${yb+8} Q${500+w/4} ${yb-16} ${Rr} ${yb} C ${Rr-w*.06} ${yb-14} ${500+w*.16} ${yt+(yb-yt)*.45} 500 ${yt}Z" fill="url(#tr)"/>
+          <path d="M500 ${yt} C ${500+w*.16} ${yt+(yb-yt)*.45} ${Rr-w*.06} ${yb-14} ${Rr} ${yb} Q${500+w/4} ${yb-16} 500 ${yb+8} Q 520 ${yt+(yb-yt)*.5} 500 ${yt}Z" fill="#000" opacity=".2"/>
+          <path d="M500 ${yt} C ${500-w*.16} ${yt+(yb-yt)*.45} ${L+w*.06} ${yb-14} ${L} ${yb}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>
+          <path d="M${L-4} ${yb+1} Q${500-w/4} ${yb-16} 500 ${yb+9} Q${500+w/4} ${yb-16} ${Rr+4} ${yb+1} Q${500+w/4} ${yb-30} 500 ${yb-8} Q${500-w/4} ${yb-30} ${L-4} ${yb+1}Z" fill="#fff"/>
+          <path d="M500 ${yb+9} Q${500+w/4} ${yb-16} ${Rr+4} ${yb+1} Q${500+w/4} ${yb-30} 500 ${yb-8}Z" fill="${t.shade}" opacity=".6"/>`;
+  });
+  // garlands and lights
+  tiers.forEach(([yt,yb,w], ti)=>{
+    const x0 = 500 - w*.36, x2 = 500 + w*.36, y0 = yb - 46, cy = yb - 2;
+    s += `<path d="M${x0} ${y0} Q500 ${cy+20} ${x2} ${y0}" fill="none" stroke="${t.gold}" stroke-width="2.5" opacity=".75"/>`;
+    const n = 6 + ti*2;
+    for (let i = 0; i <= n; i++){
+      const u = i/n, bx = (1-u)**2*x0 + 2*u*(1-u)*500 + u*u*x2, by = (1-u)**2*y0 + 2*u*(1-u)*(cy+20) + u*u*y0, c = (i+ti)%3;
+      s += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="13" fill="url(#b${c})"/><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4" fill="${['#fff1b8','#ffb0b0','#ffffff'][c]}"/>`;
+    }
+  });
+  // ornaments
+  const ornCols = [t.acc, t.gold, '#e8eef7', t.acc, '#c8d9f0'];
+  [[0,-.55,.45],[0,.5,.38],[1,-.4,.32],[1,.15,.55],[1,.62,.35],[2,-.5,.6],[2,0,.38],[2,.45,.6],[2,-.15,.82],[3,-.6,.6],[3,-.2,.4],[3,.3,.62],[3,.62,.5],[3,.05,.86]].forEach(([ti,xo,yo],i)=>{
+    const [yt,yb,w] = tiers[ti], y = yt + (yb-yt)*yo, half = (y-yt)/(yb-yt)*w/2*.8, x = 500 + xo*half, r = 11 + (i%3)*2.5;
+    s += `<path d="M${x} ${y-r-6} L${x} ${y-r}" stroke="${t.gold}" stroke-width="2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${ornCols[i%5]}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="url(#orn)"/>`;
+  });
+  // star topper
+  s += `<circle cx="500" cy="322" r="110" fill="url(#sg)"/>
+        <path d="${star5(500,322,38,16)}" fill="url(#st)" stroke="#fff6d0" stroke-width="2"/>
+        <path d="${star5(500,322,38,16)}" fill="#fff" opacity=".18" clip-path="none"/>`;
+  // gifts
+  [[372,806,78,56,t.acc,t.gold],[612,810,66,50,t.gold,t.acc],[448,826,52,40,'#f4f6fb',t.acc],[548,830,46,34,t.acc,'#ffffff']].forEach(([x,y,w,h,c,rb])=>{
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${c}"/><rect x="${x+w*.55}" y="${y}" width="${w*.45}" height="${h}" fill="#000" opacity=".16"/>
+          <rect x="${x-3}" y="${y-8}" width="${w+6}" height="12" rx="2" fill="${c}"/><rect x="${x-3}" y="${y-8}" width="${w+6}" height="3" fill="#fff" opacity=".35"/>
+          <rect x="${x+w/2-5}" y="${y-8}" width="10" height="${h+8}" fill="${rb}"/>
+          <path d="M${x+w/2} ${y-8} C ${x+w/2-26} ${y-30} ${x+w/2-30} ${y-6} ${x+w/2} ${y-8} C ${x+w/2+26} ${y-30} ${x+w/2+30} ${y-6} ${x+w/2} ${y-8}Z" fill="${rb}"/>`;
+  });
+  // falling flakes (static)
+  for (let i = 0; i < 80; i++){
+    const x = R()*W, y = R()*900, r = R()*2.6 + 1;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(.45+R()*.5).toFixed(2)}"/>`;
+  }
+  // holly and frame
+  s += holly(86, 1342, .95, -18);
+  s += `<rect x="24" y="24" width="${W-48}" height="${H-48}" rx="18" fill="none" stroke="${t.gold}" stroke-width="3"/>
+        <rect x="36" y="36" width="${W-72}" height="${H-72}" rx="12" fill="none" stroke="${t.gold}" stroke-width="1.2" opacity=".7"/>
+        <circle cx="500" cy="24" r="6" fill="${t.gold}"/><circle cx="500" cy="${H-24}" r="6" fill="${t.gold}"/>
+  </svg>`;
+  return s;
+}
+
+const svgUrl = k => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(scene(k));
+const imgCache = {};
+function sceneImg(k){
+  return imgCache[k] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = svgUrl(k); });
+}
+
+/* ---------- state ---------- */
+const KEY = 'xmas-card-v1';
+let state = {...DEFAULT};
+try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) state = {...DEFAULT, ...saved}; } catch(e){}
+const hist = [];
+let lastSnap = JSON.stringify(state), histTimer = 0;
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const font = () => FONTS.find(f => f.id === state.font) || FONTS[0];
+
+/* ---------- text drawing ---------- */
+function wrap(c, text, maxW){
+  const out = [];
+  for (const para of String(text).split('\n')){
+    if (!para.trim()){ out.push(''); continue; }
+    let line = '';
+    for (const tok of para.split(/(\s+)/)){
+      if (!tok) continue;
+      const test = line + tok;
+      if (c.measureText(test).width <= maxW){ line = test; continue; }
+      if (line.trim()) { out.push(line.trimEnd()); line = ''; }
+      if (/^\s+$/.test(tok)) continue;
+      for (const ch of tok){
+        if (c.measureText(line + ch).width > maxW && line){ out.push(line); line = ch; } else line += ch;
+      }
+    }
+    out.push(line.trimEnd());
+  }
+  while (out.length && out[out.length-1] === '') out.pop();
+  return out;
+}
+
+function paint(c, img, sc){
+  const t = THEMES[state.theme], f = font(), fam = `"${f.fam}"`;
+  c.setTransform(sc,0,0,sc,0,0);
+  c.clearRect(0,0,W,H);
+  c.drawImage(img, 0, 0, W, H);
+  c.textBaseline = 'alphabetic';
+
+  // title
+  const title = state.title.trim();
+  if (title){
+    let ts = 132;
+    c.font = `${ts}px "Great Vibes", ${fam}, cursive`;
+    const tw = c.measureText(title).width;
+    if (tw > 800) { ts = Math.max(48, ts*800/tw); c.font = `${ts}px "Great Vibes", ${fam}, cursive`; }
+    c.textAlign = 'center';
+    c.shadowColor = t.glow; c.shadowBlur = 28*sc;
+    c.fillStyle = t.title;
+    c.fillText(title, 500, 205);
+    c.shadowBlur = 0;
+  }
+  const sub = state.sub.trim();
+  if (sub){
+    c.font = `34px "Gowun Batang", ${fam}, serif`;
+    let ss = 34; const sw = c.measureText(sub).width;
+    if (sw > 760){ ss = 34*760/sw; c.font = `${ss}px "Gowun Batang", ${fam}, serif`; }
+    c.textAlign = 'center';
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8*sc;
+    c.fillStyle = t.sub;
+    c.fillText(sub, 500, title ? 268 : 205);
+    c.shadowBlur = 0;
+  }
+
+  // letter on the snow
+  const center = state.align === 'center';
+  const L = 118, Rr = 882, maxW = Rr - L, top = 1010, bottom = 1262;
+  let size = state.size * f.k;
+  const to = state.to.trim(), from = state.from.trim(), msg = state.msg.replace(/\s+$/,'');
+  let lines, lh;
+  for (;;){
+    c.font = `${size}px ${fam}, sans-serif`;
+    lines = msg ? wrap(c, msg, maxW) : [];
+    lh = size*1.5;
+    const used = (to ? size*1.6 : 0) + lines.length*lh;
+    if (used <= bottom - top + size*.3 || size <= 16) break;
+    size -= 1;
+  }
+  let y = top;
+  c.fillStyle = t.ink;
+  if (to){
+    c.font = `bold ${size*1.08}px ${fam}, sans-serif`;
+    c.textAlign = center ? 'center' : 'left';
+    c.fillStyle = t.acc;
+    c.fillText(to, center ? 500 : L, y, maxW);
+    y += size*1.6;
+  } else y += size*.4;
+  c.font = `${size}px ${fam}, sans-serif`;
+  c.fillStyle = t.ink;
+  c.textAlign = center ? 'center' : 'left';
+  for (const ln of lines){ c.fillText(ln, center ? 500 : L, y); y += lh; }
+  if (from){
+    c.font = `bold ${size*1.04}px ${fam}, sans-serif`;
+    c.fillStyle = t.acc;
+    c.textAlign = center ? 'center' : 'right';
+    c.fillText(from, center ? 500 : Rr, 1338, center ? 640 : 600);
+  }
+}
+
+let tok = 0;
+async function render(){
+  const id = ++tok, f = font();
+  const txt = state.title + state.sub + state.to + state.msg + state.from + '가나다';
+  try {
+    await Promise.all([
+      document.fonts.load(`40px "${f.fam}"`, txt),
+      document.fonts.load(`bold 40px "${f.fam}"`, txt),
+      document.fonts.load('80px "Great Vibes"', state.title || 'M'),
+      document.fonts.load('34px "Gowun Batang"', state.sub || '가')
+    ]);
+  } catch(e){}
+  let img;
+  try { img = await sceneImg(state.theme); } catch(e){ return; }
+  if (id !== tok) return;
+  paint(ctx, img, 1);
+}
+
+/* ---------- controls ---------- */
+$('themes').innerHTML = Object.entries(THEMES).map(([k,t]) =>
+  `<button type="button" data-k="${k}" aria-pressed="false"><img alt="" src="${svgUrl(k)}"><span>${t.name}</span></button>`).join('');
+$('presets').innerHTML = PRESETS.map(([n],i) => `<button type="button" data-i="${i}">${n}</button>`).join('');
+$('fonts').innerHTML = FONTS.map(f => `<button type="button" data-f="${f.id}" aria-pressed="false" style="font-family:'${f.fam}'">${f.name}</button>`).join('');
+
+const fields = ['title','sub','to','msg','from'];
+function syncUI(){
+  for (const k of fields) if ($(k).value !== state[k]) $(k).value = state[k];
+  $('size').value = state.size;
+  $('snow').checked = state.snow;
+  document.querySelectorAll('#themes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === state.theme));
+  document.querySelectorAll('#fonts button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === state.font));
+  document.querySelectorAll('#align button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.align));
+  $('count').textContent = `${state.msg.length} / 300`;
+  $('undo').disabled = !hist.length;
+  snowOn();
+}
+
+function commit(now){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  clearTimeout(histTimer);
+  const push = () => { const cur = JSON.stringify(state); if (cur !== lastSnap){ hist.push(lastSnap); if (hist.length > 60) hist.shift(); lastSnap = cur; } $('undo').disabled = !hist.length; };
+  now ? push() : histTimer = setTimeout(push, 700);
+  syncUI();
+  render();
+}
+function set(patch, now){ Object.assign(state, patch); commit(now); }
+
+for (const k of fields) $(k).addEventListener('input', e => set({[k]: e.target.value}));
+$('size').addEventListener('input', e => set({size: +e.target.value}));
+$('snow').addEventListener('change', e => set({snow: e.target.checked}, true));
+$('themes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) set({theme: b.dataset.k}, true); });
+$('fonts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) set({font: b.dataset.f}, true); });
+$('align').addEventListener('click', e => { const b = e.target.closest('button'); if (b) set({align: b.dataset.v}, true); });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) set({msg: PRESETS[+b.dataset.i][1]}, true); });
+$('f').addEventListener('submit', e => e.preventDefault());
+
+$('undo').addEventListener('click', () => {
+  clearTimeout(histTimer);
+  const cur = JSON.stringify(state);
+  if (cur !== lastSnap){ state = JSON.parse(lastSnap); }
+  else if (hist.length){ lastSnap = hist.pop(); state = JSON.parse(lastSnap); }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  syncUI(); render();
+});
+$('reset').addEventListener('click', () => set({...DEFAULT}, true));
+
+/* ---------- save ---------- */
+const status = $('status');
+const dlP = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
+$('save').addEventListener('click', async () => {
+  const btn = $('save'); btn.disabled = true; status.textContent = '고화질 이미지를 만드는 중이에요…';
+  try {
+    await render();
+    const img = await sceneImg(state.theme);
+    const out = document.createElement('canvas'); out.width = W*2; out.height = H*2;
+    paint(out.getContext('2d'), img, 2);
+    const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+    const name = 'christmas-card.png';
+    if (dlP){
+      const dl = await dlP;
+      if (!dl){ status.textContent = '이 화면에서는 파일 저장을 쓸 수 없어요. 컴퓨터 브라우저에서 열어 저장해 주세요.'; return; }
+      try { await dl.save({filename: name, data: blob}); status.textContent = '저장했어요. 다운로드 폴더에서 christmas-card.png를 확인하세요.'; }
+      catch(err){ status.textContent = err?.code === 'declined' ? '저장을 취소했어요.' : err?.code === 'rate_limited' ? '잠시 후 다시 눌러 주세요.' : '이 화면에서는 저장할 수 없어요. 컴퓨터 브라우저에서 열어 저장해 주세요.'; }
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      status.textContent = '저장했어요. 다운로드 폴더에서 christmas-card.png를 확인하세요.';
+    }
+  } catch(e){ status.textContent = '이미지를 만들지 못했어요. 다시 시도해 주세요.'; }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- falling snow (preview only) ---------- */
+const sf = $('snowfx'), sc = sf.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const flakes = Array.from({length: 90}, () => ({x: Math.random(), y: Math.random(), r: Math.random()*2.4 + .8, v: Math.random()*.0012 + .0006, d: Math.random()*6.28}));
+let raf = 0;
+function frame(){
+  const w = sf.clientWidth, h = sf.clientHeight, dpr = devicePixelRatio || 1;
+  if (sf.width !== Math.round(w*dpr)){ sf.width = Math.round(w*dpr); sf.height = Math.round(h*dpr); }
+  sc.setTransform(dpr,0,0,dpr,0,0); sc.clearRect(0,0,w,h);
+  sc.fillStyle = '#fff';
+  for (const p of flakes){
+    p.y += p.v; p.d += .01; if (p.y > 1.02){ p.y = -.02; p.x = Math.random(); }
+    sc.globalAlpha = .55 + .35*Math.sin(p.d*2);
+    sc.beginPath(); sc.arc((p.x + Math.sin(p.d)*.015)*w, p.y*h, p.r*w/540, 0, 6.29); sc.fill();
+  }
+  raf = requestAnimationFrame(frame);
+}
+function snowOn(){
+  const on = state.snow && !still.matches;
+  if (on && !raf) raf = requestAnimationFrame(frame);
+  if (!on && raf){ cancelAnimationFrame(raf); raf = 0; sc.clearRect(0,0,sf.width,sf.height); }
+}
+still.addEventListener?.('change', snowOn);
+
+document.fonts.addEventListener?.('loadingdone', () => render());
+
+/* ---------- boot (keeps the draft across page updates) ---------- */
+const start = d => {
+  if (d && d.theme) state = {...DEFAULT, ...d};
+  lastSnap = JSON.stringify(state);
+  syncUI(); render();
+  window.claude?.hot?.snapshot?.(() => state);
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

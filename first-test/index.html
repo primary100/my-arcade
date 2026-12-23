@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>안녕하세요, 클로드코드!</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #1E88E5;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+    h1 {
+      font-size: clamp(2rem, 8vw, 6rem);
+      color: #FFFFFF;
+      text-align: center;
+      margin: 0 1rem;
+    }
+    main {
+      text-align: center;
+    }
+    h1 {
+      animation: float 2.5s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-20px); }
+    }
+    .spin {
+      display: inline-block;
+      animation: spin 3s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 0.6s);
+    }
+    @keyframes spin {
+      0%        { transform: rotate(0deg); }
+      20%, 100% { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      h1, .spin { animation: none; }
+    }
+    #clock {
+      font-size: clamp(1rem, 3vw, 2rem);
+      color: #E3F2FD;
+      margin-top: 1.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>안녕하세요, <span class="spin" style="--i:0">클</span><span class="spin" style="--i:1">로</span><span class="spin" style="--i:2">드</span><span class="spin" style="--i:3">코</span><span class="spin" style="--i:4">드</span>!</h1>
+    <p id="clock"></p>
+  </main>
+  <script>
+    const clock = document.getElementById("clock");
+    function updateClock() {
+      clock.textContent = new Date().toLocaleString("ko-KR", {
+        year: "numeric", month: "long", day: "numeric", weekday: "long",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>

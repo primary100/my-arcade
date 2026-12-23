@@ -1,0 +1,55 @@
+/* 모든 페이지가 함께 쓰는 공통 스타일: 색상, 글꼴, 상단 메뉴 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+
+:root {
+  --bg: #FBF7EF;
+  --surface: #FFFDF8;
+  --line: #F1EADD;
+  --text: #3B342C;
+  --muted: #7A6F62;
+  --accent: #C8875A;
+  --accent-soft: #F5E6D6;
+  --font: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --nav-h: 56px;
+}
+
+/* 일반 문서 페이지: 상단 메뉴만큼 내려서 시작 */
+body.has-topnav { padding-top: var(--nav-h); }
+
+.topnav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  height: var(--nav-h);
+  background: rgba(251, 247, 239, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.topnav .inner {
+  max-width: 960px; height: 100%; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .logo {
+  font-weight: 700; font-size: 16px; text-decoration: none; color: var(--text);
+  white-space: nowrap;
+}
+.topnav .menu {
+  display: flex; gap: 2px; list-style: none; margin: 0; padding: 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.topnav .menu::-webkit-scrollbar { display: none; }
+.topnav .menu a {
+  display: block; padding: 6px 12px; border-radius: 999px;
+  text-decoration: none; font-size: 14px; color: var(--muted); white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.topnav .menu a:hover { background: var(--accent-soft); color: var(--text); }
+.topnav .menu a[aria-current="page"] { background: var(--accent); color: #fff; }
+
+@media (max-width: 720px) {
+  .topnav .inner { padding: 0 12px; gap: 8px; }
+  .topnav .logo .full { display: none; }
+  .topnav .menu a { padding: 6px 10px; font-size: 13px; }
+}

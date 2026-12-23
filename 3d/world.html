@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>던전 입구 - 미니 RPG</title>
+  <link rel="stylesheet" href="../site.css" />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a12; font-family: var(--font); letter-spacing: -0.01em; user-select: none; }
+    #hud {
+      position: fixed; top: calc(var(--nav-h) + 12px); left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; color: #f3ece2; font-size: 15px;
+    }
+    .panel { background: rgba(30, 22, 16, 0.6); border: 1px solid rgba(245, 230, 214, 0.15); padding: 8px 12px; border-radius: 12px; }
+    #left { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+    #hpBox { display: flex; align-items: center; gap: 8px; }
+    #hpBar { width: 200px; height: 14px; background: #3a1010; border-radius: 7px; overflow: hidden; border: 1px solid #000; }
+    #hpFill { height: 100%; width: 100%; background: linear-gradient(#ff6b6b, #c0392b); transition: width 0.15s; }
+    #hpText { font-size: 13px; min-width: 64px; }
+    #stats { font-size: 13px; color: #ddd; }
+    #right { text-align: right; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    #dungeon { font-weight: bold; color: #ffe27a; }
+    #bossBox {
+      position: fixed; top: calc(var(--nav-h) + 64px); left: 50%; transform: translateX(-50%);
+      width: 420px; text-align: center; color: #fff; pointer-events: none; display: none;
+      text-shadow: 0 1px 4px #000; font-weight: bold;
+    }
+    #bossBar { height: 16px; margin-top: 4px; background: #2a0a10; border: 2px solid #000; border-radius: 8px; overflow: hidden; }
+    #bossFill { height: 100%; width: 100%; background: linear-gradient(#e040fb, #8e24aa); transition: width 0.15s; }
+    #toast {
+      position: fixed; top: calc(var(--nav-h) + 120px); left: 50%; transform: translateX(-50%);
+      background: rgba(30, 20, 0, 0.75); color: #ffe27a; border: 1px solid #c9a227;
+      padding: 8px 16px; border-radius: 8px; font-size: 16px; pointer-events: none;
+      opacity: 0; transition: opacity 0.3s; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+    #msg {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; pointer-events: none;
+      color: #fff; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity 0.4s;
+    }
+    #msg.show { opacity: 1; }
+    #msg h1 { margin: 0 0 8px; font-size: 52px; }
+    #msg p { margin: 0; font-size: 20px; }
+    #help {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      color: #ccc; font-size: 13px; pointer-events: none; white-space: nowrap;
+    }
+    #hurt {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      box-shadow: inset 0 0 120px 40px rgba(255, 0, 0, 0.7); transition: opacity 0.3s;
+    }
+    #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.5s; }
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(10, 12, 10, 0.85); color: #e8f0e0; font-size: 20px; pointer-events: none; z-index: 5;
+    }
+    #credit { position: fixed; right: 10px; bottom: 6px; color: rgba(255, 255, 255, 0.6); font-size: 11px; pointer-events: none; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <!-- 공통 메뉴 (모든 페이지 동일) -->
+  <nav class="topnav">
+    <div class="inner">
+      <a class="logo" href="../index.html">🌱 <span class="full">내 작품 포트폴리오</span></a>
+      <ul class="menu">
+        <li><a href="../index.html">홈</a></li>
+        <li><a href="../my-arcade/game.html">벽돌깨기</a></li>
+        <li><a href="../my-arcade/home-3d.html">우리 집 3D</a></li>
+        <li><a href="world.html" aria-current="page">던전 RPG</a></li>
+        <li><a href="../first-test/intro.html">자기소개</a></li>
+        <li><a href="../index.html#guestbook">방명록</a></li>
+      </ul>
+    </div>
+  </nav>
+  <div id="hud">
+    <div id="left">
+      <div id="hpBox" class="panel"><b>HP</b><div id="hpBar"><div id="hpFill"></div></div><span id="hpText"></span></div>
+      <div id="stats" class="panel"></div>
+    </div>
+    <div id="right">
+      <div id="dungeon" class="panel"></div>
+      <div id="count" class="panel"></div>
+    </div>
+  </div>
+  <div id="bossBox">대장 · 어둠의 군주<div id="bossBar"><div id="bossFill"></div></div></div>
+  <div id="toast"></div>
+  <div id="msg"><h1></h1><p></p></div>
+  <div id="hurt"></div>
+  <div id="fade"></div>
+  <div id="loading">불러오는 중...</div>
+  <div id="credit">배경 사진·3D 스캔: Poly Haven (CC0)</div>
+  <div id="help" class="panel">WASD/방향키 이동 · 스페이스/좌클릭 칼 · F 대포(획득 후) · 우클릭 드래그 또는 Q/E 카메라 · 쓰러지면 R로 다시 도전</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
+
+    // =========================================================
+    // 실사 소재: Poly Haven (CC0) — 실제 360° 사진(HDRI), 사진 텍스처, 3D 스캔 모델
+    // =========================================================
+    const PH = 'https://dl.polyhaven.org/file/ph-assets';
+    const hdriUrl = (id) => `${PH}/HDRIs/hdr/2k/${id}_2k.hdr`;
+    const texUrls = (id) => {
+      const base = `${PH}/Textures/jpg/1k/${id}/${id}`;
+      const diff = id === 'forest_leaves_02' ? 'diffuse' : 'diff';
+      return [`${base}_${diff}_1k.jpg`, `${base}_nor_gl_1k.jpg`, `${base}_arm_1k.jpg`];
+    };
+
+    // 던전 10개: 실제 숲 사진 배경 + 실사 바닥
+    const THEMES = [
+      { name: '숲속 입구',      hdri: 'forest_slope',        ground: 'forest_leaves_02',   exposure: 1.0, env: 1.0, sun: 2.0, torch: 0xff8a3a, mon: [0x5bbf4a, 0x4ab0bf, 0xbf4a8a, 0x8a4abf] },
+      { name: '이끼 숲',        hdri: 'mossy_forest',        ground: 'forest_ground_04',   exposure: 1.1, env: 1.0, sun: 1.5, torch: 0xffa040, mon: [0x8bc34a, 0x4caf50, 0xcddc39, 0x009688] },
+      { name: '가을 숲',        hdri: 'autumn_forest_01',    ground: 'dry_decay_leaves',   exposure: 1.0, env: 1.0, sun: 2.0, torch: 0xffb060, mon: [0xff7043, 0xffb300, 0x8d6e63, 0xd4a017] },
+      { name: '자작나무 숲',    hdri: 'birchwood',           ground: 'forest_floor',       exposure: 1.0, env: 1.0, sun: 2.0, torch: 0xff9a50, mon: [0x81d4fa, 0x4fc3f7, 0xab47bc, 0x80deea] },
+      { name: '눈 덮인 숲',     hdri: 'snowy_forest',        ground: 'snow_02',            exposure: 0.85, env: 1.0, sun: 1.5, torch: 0x80d0ff, mon: [0x4fc3f7, 0x7e57c2, 0x26c6da, 0x5c6bc0] },
+      { name: '안개 소나무 숲', hdri: 'misty_pines',         ground: 'brown_mud_leaves_01', exposure: 1.1, env: 1.0, sun: 1.0, torch: 0xb060ff, mon: [0x9c27b0, 0x7cb342, 0xab47bc, 0x558b2f] },
+      { name: '숲속 동굴',      hdri: 'forest_cave',         ground: 'rock_ground',        exposure: 1.3, env: 1.2, sun: 1.0, torch: 0x40ffe0, mon: [0x00bcd4, 0x26c6da, 0xe040fb, 0x18ffff] },
+      { name: '버려진 채석장',  hdri: 'drackenstein_quarry', ground: 'rocky_terrain_02',   exposure: 0.9, env: 1.0, sun: 2.5, torch: 0xffd060, mon: [0xffb300, 0xff5722, 0x8d6e63, 0xff7043] },
+      { name: '어두운 가을 숲', hdri: 'dark_autumn_forest',  ground: 'forest_ground_05',   exposure: 1.4, env: 1.2, sun: 0.8, torch: 0xff5a2a, mon: [0x5c6bc0, 0x7e57c2, 0x3949ab, 0x9575cd] },
+      { name: '대장의 폐허',    hdri: 'roofless_ruins',      ground: 'burned_ground_01',   exposure: 1.0, env: 1.0, sun: 2.0, torch: 0xff3050, mon: [0xc62828, 0x880e4f, 0xad1457, 0x6a1b9a] },
+    ];
+    const LAST_DUNGEON = THEMES.length; // 10
+
+    // =========================================================
+    // 1단계: 기본 구조
+    // =========================================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2a2d33);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const std = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...opts });
+    const shadow = (m) => { m.castShadow = m.receiveShadow = true; return m; };
+
+    // 충돌용 원형 장애물 목록 {x, z, r}
+    const obstacles = [];
+    const addObstacle = (x, z, r) => obstacles.push({ x, z, r });
+
+    // ---------- 사진 소재 불러오기 (한 번 받은 건 다시 쓰기) ----------
+    const texLoader = new THREE.TextureLoader();
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const pbrCache = {};
+    const hdrCache = {};
+
+    // 사진 텍스처 세트: 색(map) + 울퉁불퉁함(normal) + 그늘·거칠기(arm)
+    function loadPBR(id, repeat, offset = 0) {
+      pbrCache[id] ??= Promise.all(texUrls(id).map((u) => texLoader.loadAsync(u))).then(([map, normalMap, arm]) => {
+        for (const t of [map, normalMap, arm]) {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(repeat, repeat);
+          t.offset.set(offset, 0);
+          t.anisotropy = maxAniso;
+        }
+        map.colorSpace = THREE.SRGBColorSpace;
+        return { map, normalMap, aoMap: arm, roughnessMap: arm };
+      });
+      return pbrCache[id];
+    }
+
+    // 360° 사진: 배경 + 조명(반사)으로 사용
+    function loadHDR(id) {
+      hdrCache[id] ??= new RGBELoader().loadAsync(hdriUrl(id)).then((tex) => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        return { tex, env: pmrem.fromEquirectangular(tex).texture };
+      });
+      return hdrCache[id];
+    }
+
+    // ---------- 땅: 실사 바닥 + 가장자리를 사진 배경 속으로 부드럽게 녹임 ----------
+    function makeFadeTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(128, 128, 70, 128, 128, 128);
+      grad.addColorStop(0, '#fff');
+      grad.addColorStop(1, '#000');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 1, metalness: 0,
+      alphaMap: makeFadeTexture(), transparent: true,
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // 사진 배경을 땅에 투영하는 하늘 구 (실제 숲 한가운데 서 있는 느낌)
+    const SKY_HEIGHT = 7, SKY_RADIUS = 220;
+    let skybox = null;
+
+    // ---------- 던전 입구: 이끼 낀 돌벽 + 아치형 나무 문 ----------
+    const WALL_Z = -15;
+    const DOOR_HALF = 2;
+    const DOOR_RECT_H = 3;
+
+    const wallShape = new THREE.Shape();
+    wallShape.moveTo(-15, 0);
+    wallShape.lineTo(-DOOR_HALF, 0);
+    wallShape.lineTo(-DOOR_HALF, DOOR_RECT_H);
+    wallShape.absarc(0, DOOR_RECT_H, DOOR_HALF, Math.PI, 0, true);
+    wallShape.lineTo(DOOR_HALF, 0);
+    wallShape.lineTo(15, 0);
+    wallShape.lineTo(13, 6.5);
+    wallShape.lineTo(8, 8);
+    wallShape.lineTo(-7, 8.5);
+    wallShape.lineTo(-13, 6);
+    wallShape.closePath();
+    const wallMat = std(0xffffff, { roughness: 1 });
+    const wall = shadow(new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: 1.2, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.3, bevelSegments: 2 }), wallMat));
+    wall.position.z = WALL_Z - 0.6;
+    scene.add(wall);
+
+    const doorShape = new THREE.Shape();
+    doorShape.moveTo(-DOOR_HALF, 0);
+    doorShape.lineTo(DOOR_HALF, 0);
+    doorShape.lineTo(DOOR_HALF, DOOR_RECT_H);
+    doorShape.absarc(0, DOOR_RECT_H, DOOR_HALF, 0, Math.PI, false);
+    doorShape.closePath();
+    const doorMat = std(0xffffff, { roughness: 0.9 });
+    const door = shadow(new THREE.Mesh(new THREE.ExtrudeGeometry(doorShape, { depth: 0.3, bevelEnabled: false }), doorMat));
+    door.name = 'dungeonDoor';
+    door.position.z = WALL_Z - 0.2;
+    scene.add(door);
+
+    // 벽(이끼 돌)과 문(낡은 나무) 사진 텍스처. 벽 모양 좌표가 미터 단위라 4m마다 한 장씩 반복
+    loadPBR('mossy_stone_wall', 0.25).then((t) => { Object.assign(wallMat, t); wallMat.needsUpdate = true; }).catch(() => wallMat.color.setHex(0x6a6a60));
+    loadPBR('wooden_gate', 0.25, 0.5).then((t) => { Object.assign(doorMat, t); doorMat.needsUpdate = true; }).catch(() => doorMat.color.setHex(0x5a3a22));
+
+    // 문 뒤 어두운 통로
+    const corridor = new THREE.Mesh(new THREE.PlaneGeometry(4, 8), std(0x15130f));
+    corridor.rotation.x = -Math.PI / 2;
+    corridor.position.set(0, 0.01, WALL_Z - 4.5);
+    scene.add(corridor);
+
+    // ---------- 조명: 사진(HDRI)이 주는 빛 + 그림자용 햇빛 ----------
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x404030, 0.25);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff2dd, 2.0);
+    sun.position.set(-10, 18, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.03;
+    Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, far: 60 });
+    scene.add(sun);
+
+    // =========================================================
+    // 2단계: 소품
+    // =========================================================
+
+    // ---------- 횃불 ----------
+    const torches = [];
+    for (const x of [-3.2, 3.2]) {
+      const g = new THREE.Group();
+      const pole = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.6, 8), std(0x3b2a1a)));
+      pole.position.y = 1.3;
+      const bowl = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.15, 0.25, 10), std(0x2a2a2e, { metalness: 0.6, roughness: 0.5 })));
+      bowl.position.y = 2.7;
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 10), new THREE.MeshBasicMaterial({ color: 0xffa040 }));
+      flame.position.y = 3.05;
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }));
+      core.position.y = 2.92;
+      g.add(pole, bowl, flame, core);
+      g.position.set(x, 0, WALL_Z + 0.9);
+      scene.add(g);
+
+      const light = new THREE.PointLight(0xff8a3a, 30, 14, 2);
+      light.position.set(x, 3.4, WALL_Z + 1.2);
+      scene.add(light);
+
+      torches.push({ flame, light, seed: Math.random() * 100 });
+      addObstacle(x, WALL_Z + 0.9, 0.35);
+    }
+
+    // ---------- 실사 3D 스캔 소품 (바위, 통나무, 그루터기, 고사리) ----------
+    // Poly Haven의 glTF는 텍스처·데이터 파일이 다른 경로에 있어서 주소를 바꿔 준다
+    const gltfManager = new THREE.LoadingManager();
+    gltfManager.setURLModifier((url) => {
+      const m = url.match(/Models\/gltf\/1k\/([^/]+)\/(.+)$/);
+      if (!m) return url;
+      const [, id, rel] = m;
+      if (rel.startsWith('textures/')) return `${PH}/Models/jpg/1k/${id}/${rel.slice(9)}`;
+      if (rel.endsWith('.bin')) return `${PH}/Models/gltf/8k/${id}/${rel}`;
+      return url;
+    });
+    const gltfLoader = new GLTFLoader(gltfManager);
+    const MODEL_IDS = ['rock_moss_set_01', 'boulder_01', 'dead_tree_trunk', 'tree_stump_01', 'fern_02'];
+    const models = {}; // id → [조각들]
+
+    async function loadModels() {
+      await Promise.all(MODEL_IDS.map(async (id) => {
+        const gltf = await gltfLoader.loadAsync(`${PH}/Models/gltf/1k/${id}/${id}_1k.gltf`);
+        gltf.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+        // 여러 개가 한 파일에 들어 있는 세트(바위 6개, 고사리 4포기)는 하나씩 나눠 쓴다
+        models[id] = gltf.scene.children.length > 1 ? gltf.scene.children : [gltf.scene];
+      }));
+    }
+
+    // 모델을 복제해 가장 긴 변을 size(m)에 맞추고 바닥에 앉힌다
+    function placeModel(id, part, x, z, size, rotY = 0, sink = 0) {
+      const parts = models[id];
+      if (!parts) return null;
+      const obj = parts[part % parts.length].clone(true);
+      obj.position.set(0, 0, 0);
+      const box = new THREE.Box3().setFromObject(obj);
+      const s = box.getSize(new THREE.Vector3());
+      obj.scale.multiplyScalar(size / Math.max(s.x, s.y, s.z));
+      box.setFromObject(obj);
+      const c = box.getCenter(new THREE.Vector3());
+      obj.position.set(-c.x, -box.min.y - sink, -c.z);
+      const wrap = new THREE.Group();
+      wrap.add(obj);
+      wrap.position.set(x, 0, z);
+      wrap.rotation.y = rotY;
+      scene.add(wrap);
+      return wrap;
+    }
+
+    // 소품 배치. 충돌 영역은 모델이 늦게 와도(또는 못 받아도) 항상 만든다
+    const PROPS = [
+      // [모델, 조각, x, z, 크기, 회전, 충돌 반지름]
+      ['boulder_01', 0, -8, -9, 2.8, 0.4, 1.2],
+      ['tree_stump_01', 0, 8, -7, 1.9, 1.0, 0.85],
+      ['rock_moss_set_01', 0, -9, 6, 2.6, 0.3, 1.1],
+      ['dead_tree_trunk', 0, 7, 4, 4.4, 0.5, 0],          // 쓰러진 통나무 (충돌은 아래에서 따로)
+      ['rock_moss_set_01', 1, -11, -3, 2.8, 1.2, 1.2],
+      ['rock_moss_set_01', 2, 11, 1, 2.3, 2.0, 1.0],
+      ['rock_moss_set_01', 3, -6, 11, 2.0, 0.7, 0.8],
+      ['boulder_01', 0, 12, -12, 3.0, 2.5, 1.3],
+      ['rock_moss_set_01', 4, -12, 12, 2.6, 4.0, 1.1],
+      ['rock_moss_set_01', 5, 3.5, 11.5, 1.5, 1.5, 0.6],
+      ['tree_stump_01', 0, 10.6, 8.8, 1.7, 2.2, 0.8],
+      ['boulder_01', 0, -11, -10, 2.0, 5.0, 0.9],
+    ];
+    const FERNS = [[-12.2, -12.3], [-9.6, -11.8], [12, 5.3], [12.3, 6.6], [-12.8, 3], [12.8, -4], [-5, 13], [6, 13.2], [-13, -7], [9.5, 11.5], [-3.5, -13.2], [4.8, -13.4]];
+    const EDGE_ROCKS = [];
+    for (let i = 0; i < 9; i++) {
+      for (const side of [-1, 1]) EDGE_ROCKS.push([side * (16.8 + (i % 3) * 0.6), -14 + i * 3.6, 3.5 + ((i * 7) % 3) * 0.8, i * 1.3 + side]);
+    }
+
+    for (const [, , x, z, , , r] of PROPS) if (r) addObstacle(x, z, r);
+    for (const k of [-1.5, 0, 1.5]) addObstacle(7 + k * Math.cos(0.5), 4 - k * Math.sin(0.5), 0.5);
+
+    function placeProps() {
+      for (const [id, part, x, z, size, rot] of PROPS) placeModel(id, part, x, z, size, rot);
+      FERNS.forEach(([x, z], i) => placeModel('fern_02', i, x, z, 1.1 + (i % 3) * 0.3, i * 0.9));
+      // 플레이 구역 양옆을 막는 큰 바위들
+      EDGE_ROCKS.forEach(([x, z, size, rot], i) => placeModel(i % 3 === 0 ? 'boulder_01' : 'rock_moss_set_01', i, x, z, size, rot, 0.3));
+      // 돌벽 양 끝을 감싸는 바위
+      placeModel('boulder_01', 0, -14, WALL_Z + 0.5, 5, 0.8, 0.5);
+      placeModel('boulder_01', 0, 14, WALL_Z + 0.5, 5.5, 2.4, 0.5);
+    }
+
+    // ---------- 아이템 모양 ----------
+    const steelMat = std(0xc0c8d4, { metalness: 0.8, roughness: 0.3 });
+    const goldMat = std(0xd4a017, { metalness: 0.7, roughness: 0.4 });
+    const shieldMat = std(0x2d5fb3, { metalness: 0.4, roughness: 0.5 });
+    const gunMat = std(0x2b2d33, { metalness: 0.7, roughness: 0.4 });
+    const woodMat = std(0x6b4423);
+    const bootMat = std(0x2e7d4f);
+    const flameMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xff5a00, emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.3 });
+    const potionMat = std(0xff3355, { emissive: 0x991122, roughness: 0.2 });
+    const glassMat = std(0xddeeff, { roughness: 0.1, transparent: true, opacity: 0.6 });
+
+    function makeItemMesh(type) {
+      const g = new THREE.Group();
+      const add = (geo, mat, x = 0, y = 0, z = 0) => {
+        const m = shadow(new THREE.Mesh(geo, mat));
+        m.position.set(x, y, z);
+        g.add(m);
+        return m;
+      };
+      if (type === 'armor') {
+        add(new THREE.CylinderGeometry(0.32, 0.28, 0.45, 14), steelMat);
+        for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.13, 10, 8), steelMat, s * 0.3, 0.2, 0).scale.y = 0.7;
+      } else if (type === 'shield') {
+        add(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 20), shieldMat).rotation.x = Math.PI / 2;
+        add(new THREE.TorusGeometry(0.38, 0.04, 6, 24), goldMat);
+        add(new THREE.SphereGeometry(0.09, 10, 8), goldMat, 0, 0, 0.06);
+      } else if (type === 'gun') {
+        add(new THREE.BoxGeometry(0.16, 0.2, 0.5), gunMat);
+        add(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 10), gunMat, 0, 0.04, -0.42).rotation.x = Math.PI / 2;
+        add(new THREE.BoxGeometry(0.12, 0.25, 0.12), woodMat, 0, -0.18, 0.12).rotation.x = -0.3;
+        add(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe066 }), 0, 0.04, -0.63);
+      } else if (type === 'sword') {
+        add(new THREE.BoxGeometry(0.1, 0.9, 0.04), flameMat, 0, 0.25, 0);
+        add(new THREE.BoxGeometry(0.36, 0.07, 0.08), goldMat, 0, -0.22, 0);
+        add(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 8), woodMat, 0, -0.38, 0);
+      } else if (type === 'potion') {
+        add(new THREE.SphereGeometry(0.22, 14, 10), potionMat);
+        add(new THREE.CylinderGeometry(0.07, 0.07, 0.15, 10), glassMat, 0, 0.25, 0);
+        add(new THREE.CylinderGeometry(0.08, 0.08, 0.07, 10), woodMat, 0, 0.35, 0);
+      } else if (type === 'boots') {
+        for (const s of [-1, 1]) {
+          add(new THREE.BoxGeometry(0.18, 0.3, 0.2), bootMat, s * 0.14, 0, 0);
+          add(new THREE.BoxGeometry(0.18, 0.1, 0.38), bootMat, s * 0.14, -0.1, -0.1);
+        }
+      }
+      return g;
+    }
+
+    const ITEM_INFO = {
+      armor:  { name: '강철 갑옷', color: 0xc0c8d4 },
+      shield: { name: '기사의 방패', color: 0x4a8aff },
+      gun:    { name: '어깨 대포', color: 0xffd34d },
+      sword:  { name: '불꽃검', color: 0xff7a1a },
+      potion: { name: '체력 물약', color: 0xff3355 },
+      boots:  { name: '바람 신발', color: 0x3ddc84 },
+    };
+    const EQUIP_TYPES = ['sword', 'shield', 'gun', 'boots', 'armor'];
+
+    // ---------- 땅에 놓인 아이템 ----------
+    const items = [];
+    function spawnItem(type, x, z) {
+      const color = ITEM_INFO[type].color;
+      const group = new THREE.Group();
+      const mesh = makeItemMesh(type);
+      mesh.position.y = 0.9;
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.65, 32),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.02;
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.35, 3, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide })
+      );
+      beam.position.y = 1.5;
+      group.add(mesh, ring, beam);
+      group.position.set(x, 0, z);
+      scene.add(group);
+      items.push({ type, group, mesh, ring, phase: Math.random() * 10 });
+    }
+
+    // 장애물과 겹치지 않는 빈 자리 찾기
+    function freeSpot(zMin, zMax, taken, gap) {
+      for (let tries = 0; tries < 300; tries++) {
+        const x = (Math.random() * 2 - 1) * 11.5;
+        const z = zMin + Math.random() * (zMax - zMin);
+        if (obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + 1.2)) continue;
+        if (taken.some((p) => Math.hypot(x - p.x, z - p.z) < gap)) continue;
+        taken.push({ x, z });
+        return { x, z };
+      }
+      return { x: (Math.random() * 2 - 1) * 4, z: zMin };
+    }
+
+    // ---------- 플레이어 + 칼 ----------
+    const PLAYER_R = 0.5;
+    const PLAYER_START = new THREE.Vector3(0, 0, 8);
+    const player = new THREE.Group();
+    const playerBody = new THREE.Group();
+    player.add(playerBody);
+
+    const bodyMesh = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1, 8, 16), std(0x3a7bd5, { roughness: 0.6 })));
+    bodyMesh.position.y = 1;
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.4), std(0xffd34d));
+    nose.position.set(0, 1.4, -0.55);
+    playerBody.add(bodyMesh, nose);
+
+    const swordPivot = new THREE.Group();
+    swordPivot.position.set(0.6, 1.1, 0);
+    const sword = new THREE.Group();
+    const bladeSteelMat = std(0xcfd6e0, { metalness: 0.85, roughness: 0.3 });
+    const blade = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 1.1), bladeSteelMat));
+    blade.position.z = -0.85;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.06, 0.08), goldMat);
+    guard.position.z = -0.28;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 8), std(0x4a2c17));
+    handle.rotation.x = Math.PI / 2;
+    handle.position.z = -0.12;
+    sword.add(blade, guard, handle);
+    swordPivot.add(sword);
+    playerBody.add(swordPivot);
+
+    // 장비 모양
+    const equip = {};
+    equip.armor = new THREE.Group();
+    const plate = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.53, 0.75, 16), steelMat));
+    plate.position.y = 1.15;
+    equip.armor.add(plate);
+    for (const s of [-1, 1]) {
+      const pad = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), steelMat));
+      pad.position.set(s * 0.5, 1.55, 0);
+      pad.scale.y = 0.7;
+      equip.armor.add(pad);
+    }
+    equip.shield = makeItemMesh('shield');
+    equip.shield.position.set(-0.66, 1.05, -0.1);
+    equip.shield.rotation.y = Math.PI / 2;
+    equip.gun = makeItemMesh('gun');
+    equip.gun.position.set(0.32, 1.9, 0.05);
+    equip.boots = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const b = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.45), bootMat));
+      b.position.set(s * 0.22, 0.12, -0.08);
+      equip.boots.add(b);
+    }
+    for (const e of Object.values(equip)) { e.visible = false; playerBody.add(e); }
+
+    player.position.copy(PLAYER_START);
+    scene.add(player);
+
+    // ---------- 몬스터 ----------
+    const monsters = [];
+
+    function createBar(width) {
+      const bar = new THREE.Group();
+      const bg = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.14), new THREE.MeshBasicMaterial({ color: 0x220000 }));
+      const fillGeo = new THREE.PlaneGeometry(width, 0.1);
+      fillGeo.translate(width / 2, 0, 0);
+      const fill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xff4040 }));
+      fill.position.set(-width / 2, 0, 0.001);
+      bar.add(bg, fill);
+      bar.visible = false;
+      scene.add(bar);
+      return { bar, fill };
+    }
+
+    // cfg: { x, z, size, hp, color, speed, damage, elite, final }
+    function createMonster(cfg) {
+      const group = new THREE.Group();
+      const vis = new THREE.Group();
+      group.add(vis);
+
+      const mat = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.4, emissive: 0x000000 });
+      const body = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 18), mat));
+      body.position.y = 0.5;
+      body.scale.set(1, 0.8, 1);
+      vis.add(body);
+
+      const angry = cfg.elite || cfg.final;
+      const pupilMat = cfg.final
+        ? new THREE.MeshBasicMaterial({ color: 0xff1a1a })
+        : new THREE.MeshBasicMaterial({ color: angry ? 0xff2200 : 0x000000 });
+      for (const side of [-1, 1]) {
+        const white = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: cfg.final ? 0x220000 : 0xffffff }));
+        white.position.set(side * 0.2, 0.62, -0.47);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), pupilMat);
+        pupil.position.set(side * 0.2, 0.62, -0.58);
+        vis.add(white, pupil);
+      }
+      if (angry) {
+        for (const side of [-1, 1]) {
+          const horn = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 8), std(cfg.final ? 0x222222 : 0xeee0c0)));
+          horn.position.set(side * 0.32, 0.95, -0.05);
+          horn.rotation.z = -side * 0.5;
+          vis.add(horn);
+        }
+      }
+      if (cfg.final) {
+        // 대장의 왕관
+        const crown = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.18, 16, 1, true), goldMat));
+        crown.position.y = 1.0;
+        vis.add(crown);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const spike = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), goldMat));
+          spike.position.set(Math.cos(a) * 0.3, 1.18, Math.sin(a) * 0.3);
+          vis.add(spike);
+        }
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xff1a6a }));
+        gem.position.set(0, 1.0, -0.33);
+        vis.add(gem);
+      }
+
+      group.scale.setScalar(cfg.size);
+      group.position.set(cfg.x, 0, cfg.z);
+      scene.add(group);
+
+      const m = {
+        group, vis, mat,
+        size: cfg.size, elite: !!cfg.elite, final: !!cfg.final,
+        hp: cfg.hp, maxHp: cfg.hp,
+        r: 0.6 * cfg.size,
+        speed: cfg.speed, damage: cfg.damage,
+        aggro: !!cfg.aggro, alive: true, dying: 0,
+        hitFlash: 0, kb: new THREE.Vector2(),
+        phase: Math.random() * 10,
+        bar: null, fill: null,
+      };
+      if (cfg.final) {
+        Object.assign(m, {
+          mode: 'chase', modeT: 0, slamTimer: 3.5, summonTimer: 4,
+          from: new THREE.Vector2(), to: new THREE.Vector2(),
+        });
+      } else {
+        Object.assign(m, createBar(cfg.elite ? 1.6 : 1));
+      }
+      monsters.push(m);
+      return m;
+    }
+
+    // 대장 점프 공격 경고 원
+    const SLAM_R = 3.5;
+    const warnRing = new THREE.Mesh(
+      new THREE.RingGeometry(SLAM_R - 0.25, SLAM_R, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
+    );
+    const warnFill = new THREE.Mesh(
+      new THREE.CircleGeometry(SLAM_R, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+    );
+    warnRing.add(warnFill);
+    warnRing.rotation.x = -Math.PI / 2;
+    warnRing.visible = false;
+    scene.add(warnRing);
+
+    // =========================================================
+    // 3단계: 움직임
+    // =========================================================
+    const keys = new Set();
+    let camYaw = 0;
+    let rightDrag = false;
+    const playerKb = new THREE.Vector2();
+    let walkT = 0;
+
+    window.addEventListener('keydown', (e) => {
+      keys.add(e.code);
+      if (e.code === 'Space') { e.preventDefault(); attack(); }
+      if (e.code === 'KeyF') shoot();
+      if (e.code === 'KeyR') {
+        if (state === 'over') retryDungeon();
+        else if (state === 'victory') location.reload();
+      }
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    window.addEventListener('blur', () => keys.clear());
+
+    renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button === 0) attack();
+      if (e.button === 2) rightDrag = true;
+    });
+    window.addEventListener('pointerup', (e) => { if (e.button === 2) rightDrag = false; });
+    window.addEventListener('pointermove', (e) => { if (rightDrag) camYaw -= e.movementX * 0.006; });
+
+    const down = (...codes) => codes.some((c) => keys.has(c));
+    const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+    const canAct = () => state === 'play' || state === 'won';
+
+    function resolveCollisions(p, r, canEnterDoor) {
+      for (const o of obstacles) {
+        const dx = p.x - o.x, dz = p.z - o.z;
+        const d = Math.hypot(dx, dz), min = o.r + r;
+        if (d < min && d > 1e-4) { p.x = o.x + (dx / d) * min; p.z = o.z + (dz / d) * min; }
+      }
+      p.x = clamp(p.x, -13.4 + r, 13.4 - r);
+      const inDoorway = canEnterDoor && doorOpen && Math.abs(p.x) < DOOR_HALF - r;
+      p.z = clamp(p.z, inDoorway ? WALL_Z - 6 : WALL_Z + r, 14.5);
+      if (p.z < WALL_Z + r) p.x = clamp(p.x, -(DOOR_HALF - r), DOOR_HALF - r);
+    }
+
+    function updatePlayer(dt) {
+      if (down('KeyQ')) camYaw += 2 * dt;
+      if (down('KeyE')) camYaw -= 2 * dt;
+
+      let f = 0, s = 0;
+      if (canAct()) {
+        if (down('KeyW', 'ArrowUp')) f += 1;
+        if (down('KeyS', 'ArrowDown')) f -= 1;
+        if (down('KeyD', 'ArrowRight')) s += 1;
+        if (down('KeyA', 'ArrowLeft')) s -= 1;
+      }
+      const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+      const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+      let mx = fx * f + rx * s, mz = fz * f + rz * s;
+      const len = Math.hypot(mx, mz);
+
+      if (len > 0) {
+        mx /= len; mz /= len;
+        player.position.x += mx * speedStat() * dt;
+        player.position.z += mz * speedStat() * dt;
+        player.rotation.y = lerpAngle(player.rotation.y, Math.atan2(-mx, -mz), 1 - Math.exp(-14 * dt));
+        walkT += dt;
+      }
+      player.position.x += playerKb.x * dt;
+      player.position.z += playerKb.y * dt;
+      playerKb.multiplyScalar(Math.exp(-8 * dt));
+      resolveCollisions(player.position, PLAYER_R, true);
+
+      playerBody.position.y = len > 0 ? Math.abs(Math.sin(walkT * 10)) * 0.08 : 0;
+      playerBody.visible = invuln > 0 ? Math.floor(invuln * 15) % 2 === 0 : true;
+
+      if (state === 'over') {
+        playerBody.visible = true;
+        playerBody.rotation.z = THREE.MathUtils.lerp(playerBody.rotation.z, Math.PI / 2, 1 - Math.exp(-6 * dt));
+        playerBody.position.y = 0.5;
+      }
+
+      // 열린 문으로 들어가면 다음 던전
+      if (state === 'won' && player.position.z < WALL_Z - 1.5) goNextDungeon();
+    }
+
+    function updateMonsters(dt, t) {
+      const aggroRange = 8 + currentDungeon * 0.4;
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        const g = m.group;
+
+        if (!m.alive) {
+          m.dying -= dt;
+          const total = m.final ? 1.2 : 0.35;
+          g.scale.setScalar(m.size * Math.max(m.dying / total, 0.01));
+          if (m.final) g.rotation.y += dt * 8;
+          if (m.dying <= 0) { scene.remove(g); if (m.bar) scene.remove(m.bar); monsters.splice(i, 1); }
+          continue;
+        }
+
+        const dx = player.position.x - g.position.x;
+        const dz = player.position.z - g.position.z;
+        const dist = Math.hypot(dx, dz) || 1e-4;
+        if (!m.aggro && dist < aggroRange) m.aggro = true;
+
+        let mx = 0, mz = 0;
+        let bouncing = true;
+
+        if (m.final) {
+          bouncing = updateBoss(m, dt, dist);
+          if (m.mode === 'chase' && state === 'play') {
+            const sp = m.hp < m.maxHp / 2 ? m.speed * 1.3 : m.speed;
+            mx = (dx / dist) * sp;
+            mz = (dz / dist) * sp;
+          }
+          if (m.mode !== 'air') g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(-dx, -dz), 1 - Math.exp(-5 * dt));
+        } else if (m.aggro && state === 'play') {
+          mx = (dx / dist) * m.speed;
+          mz = (dz / dist) * m.speed;
+          g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(-dx, -dz), 1 - Math.exp(-8 * dt));
+        }
+
+        if (!(m.final && m.mode === 'air')) {
+          g.position.x += (mx + m.kb.x) * dt;
+          g.position.z += (mz + m.kb.y) * dt;
+          m.kb.multiplyScalar(Math.exp(-8 * dt));
+
+          for (const o of monsters) {
+            if (o === m || !o.alive || o.final) continue;
+            const ox = g.position.x - o.group.position.x, oz = g.position.z - o.group.position.z;
+            const d = Math.hypot(ox, oz), min = m.r + o.r;
+            if (d < min && d > 1e-4) {
+              g.position.x += (ox / d) * (min - d) * 0.5;
+              g.position.z += (oz / d) * (min - d) * 0.5;
+            }
+          }
+          resolveCollisions(g.position, m.r, false);
+        }
+
+        if (bouncing) {
+          const sp = m.aggro ? 8 : 3;
+          const bounce = Math.abs(Math.sin(t * sp + m.phase));
+          m.vis.position.y = bounce * (m.aggro ? 0.3 : 0.12);
+          m.vis.scale.set(1 + (1 - bounce) * 0.12, 1 - (1 - bounce) * 0.15, 1 + (1 - bounce) * 0.12);
+        }
+
+        m.hitFlash -= dt;
+        const f = m.hitFlash > 0 ? 0.9 : 0;
+        m.mat.emissive.setRGB(f, f, f);
+
+        if (m.bar) {
+          m.bar.visible = m.aggro;
+          m.bar.position.set(g.position.x, 1.3 * m.size + 0.35, g.position.z);
+          m.bar.quaternion.copy(camera.quaternion);
+          m.fill.scale.x = Math.max(m.hp / m.maxHp, 0.0001);
+        }
+
+        const onGround = g.position.y < 0.5;
+        if (state === 'play' && onGround && invuln <= 0 && dist < m.r + PLAYER_R + 0.05) hurtPlayer(m.damage, dx / dist, dz / dist);
+      }
+    }
+
+    // 대장 행동: 추격 → (예고) 웅크림 → 점프 → 착지 충격파. 체력 절반 이하면 부하 소환.
+    // 반환값: 평소처럼 통통 튀어도 되는지
+    function updateBoss(m, dt, dist) {
+      const g = m.group;
+      const enraged = m.hp < m.maxHp / 2;
+      bossFill.style.width = `${(m.hp / m.maxHp) * 100}%`;
+
+      if (state === 'play') {
+        m.slamTimer -= dt;
+        if (enraged) {
+          m.summonTimer -= dt;
+          if (m.summonTimer <= 0) { summonMinions(m); m.summonTimer = 9; }
+        }
+        if (m.mode === 'chase' && m.slamTimer <= 0 && dist < 16) {
+          m.mode = 'windup';
+          m.modeT = 0;
+          m.from.set(g.position.x, g.position.z);
+          m.to.set(player.position.x, player.position.z);
+          warnRing.position.set(m.to.x, 0.04, m.to.y);
+          warnRing.visible = true;
+          sfx('warn');
+        }
+      }
+
+      if (m.mode === 'windup') {
+        m.modeT += dt;
+        m.vis.position.y = 0;
+        m.vis.scale.set(1.2, 0.7, 1.2);
+        warnRing.material.opacity = 0.5 + Math.sin(m.modeT * 30) * 0.3;
+        if (m.modeT > 0.8) { m.mode = 'air'; m.modeT = 0; }
+        return false;
+      }
+      if (m.mode === 'air') {
+        m.modeT += dt;
+        const k = Math.min(m.modeT / 0.75, 1);
+        g.position.x = THREE.MathUtils.lerp(m.from.x, m.to.x, k);
+        g.position.z = THREE.MathUtils.lerp(m.from.y, m.to.y, k);
+        g.position.y = Math.sin(Math.PI * k) * 5;
+        m.vis.scale.set(0.9, 1.15, 0.9);
+        warnRing.material.opacity = 0.5 + Math.sin(m.modeT * 30) * 0.3;
+        if (k >= 1) {
+          g.position.y = 0;
+          m.mode = 'chase';
+          m.slamTimer = enraged ? 3 : 4.5;
+          warnRing.visible = false;
+          shake = 0.5;
+          sfx('slam');
+          burst(g.position, 0xffaa66, 26, 0.3);
+          const px = player.position.x - m.to.x, pz = player.position.z - m.to.y;
+          const pd = Math.hypot(px, pz) || 1e-4;
+          if (state === 'play' && invuln <= 0 && pd < SLAM_R + PLAYER_R) hurtPlayer(30, px / pd, pz / pd);
+        }
+        return false;
+      }
+      return true;
+    }
+
+    function summonMinions(boss) {
+      const minionsAlive = monsters.filter((o) => o.alive && !o.final).length;
+      const n = Math.min(2, 6 - minionsAlive);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const x = clamp(boss.group.position.x + Math.cos(a) * 3, -12, 12);
+        const z = clamp(boss.group.position.z + Math.sin(a) * 3, -13, 12);
+        const theme = THEMES[currentDungeon - 1];
+        createMonster({ x, z, size: 1, hp: 8, color: theme.mon[i % 4], speed: 3, damage: 18, aggro: true });
+        burst({ x, z }, 0xe040fb, 12, 0.5);
+        aliveCount += 1;
+      }
+      if (n > 0) { sfx('warn'); showToast('대장이 부하를 불렀다!'); updateUI(); }
+    }
+
+    function updateTorches(t) {
+      for (const tc of torches) {
+        tc.light.intensity = 30 +Math.sin(t * 13 + tc.seed) * 5 + Math.sin(t * 29 + tc.seed * 2) * 3 + (Math.random() - 0.5) * 4;
+        const k = Math.sin(t * 15 + tc.seed) * 0.15;
+        tc.flame.scale.set(1 - k * 0.5, 1 + k, 1 - k * 0.5);
+      }
+    }
+
+    // ---------- 3인칭 카메라 ----------
+    const CAM_DIST = 6.5, CAM_HEIGHT = 3.5, LOOK_HEIGHT = 1.5;
+    const camTarget = new THREE.Vector3();
+    let shake = 0;
+    function updateCamera(dt, snap = false) {
+      camTarget.set(
+        player.position.x + Math.sin(camYaw) * CAM_DIST,
+        CAM_HEIGHT,
+        player.position.z + Math.cos(camYaw) * CAM_DIST
+      );
+      camTarget.x = clamp(camTarget.x, -13.5, 13.5);
+      camTarget.z = Math.max(camTarget.z, WALL_Z + 0.5);
+      if (snap) camera.position.copy(camTarget);
+      else camera.position.lerp(camTarget, 1 - Math.exp(-6 * dt));
+      camera.lookAt(player.position.x, LOOK_HEIGHT, player.position.z);
+      if (shake > 0) {
+        camera.position.x += (Math.random() - 0.5) * shake;
+        camera.position.y += (Math.random() - 0.5) * shake;
+        shake = Math.max(shake - dt, 0);
+      }
+    }
+
+    // =========================================================
+    // 4단계: 상호작용
+    // =========================================================
+    // 장비 레벨 (같은 장비를 또 먹으면 레벨이 오름)
+    const stats = { swordLv: 0, shieldLv: 0, gunLv: 0, bootsLv: 0, armorLv: 0 };
+    const attackStat = () => 1 + stats.swordLv;
+    const reachStat = () => 1.9 + (stats.swordLv > 0 ? 0.6 : 0);
+    const defenseStat = () => (stats.shieldLv ? Math.min(0.4 + 0.1 * (stats.shieldLv - 1), 0.75) : 0);
+    const speedStat = () => Math.min(5 + 1.2 * stats.bootsLv, 9);
+    const maxHpStat = () => 100 + 40 * stats.armorLv;
+    const gunCooldown = () => Math.max(0.25 - 0.03 * (stats.gunLv - 1), 0.1);
+
+    let hp = maxHpStat();
+    let invuln = 0;
+    let state = 'loading'; // play → won(문 열림) → transition → play ... / over / victory
+    let currentDungeon = 1;
+    let aliveCount = 0;
+    let doorOpen = false;
+    let doorOpening = false;
+    let dropQueue = [];
+    let snapshot = null; // 던전 시작 시점 능력치 (다시 도전용)
+
+    const hpFill = document.getElementById('hpFill');
+    const hpText = document.getElementById('hpText');
+    const statsEl = document.getElementById('stats');
+    const countEl = document.getElementById('count');
+    const dungeonEl = document.getElementById('dungeon');
+    const msgEl = document.getElementById('msg');
+    const hurtEl = document.getElementById('hurt');
+    const fadeEl = document.getElementById('fade');
+    const toastEl = document.getElementById('toast');
+    const bossBox = document.getElementById('bossBox');
+    const bossFill = document.getElementById('bossFill');
+    let msgTimer = 0, toastTimer = 0;
+
+    function showMessage(title, sub, seconds) {
+      msgEl.querySelector('h1').textContent = title;
+      msgEl.querySelector('p').textContent = sub;
+      msgEl.classList.add('show');
+      clearTimeout(msgTimer);
+      if (seconds) msgTimer = setTimeout(() => msgEl.classList.remove('show'), seconds * 1000);
+    }
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+    }
+    function updateUI() {
+      hpFill.style.width = `${(hp / maxHpStat()) * 100}%`;
+      hpText.textContent = `${hp} / ${maxHpStat()}`;
+      statsEl.textContent =
+        `공격력 ${attackStat()} · 방어 ${Math.round(defenseStat() * 100)}% · 속도 ${speedStat().toFixed(1)} · 대포 ${stats.gunLv ? `Lv.${stats.gunLv} (F)` : '없음'}`;
+      dungeonEl.textContent = `던전 ${currentDungeon} / ${LAST_DUNGEON} · ${THEMES[currentDungeon - 1].name}`;
+      countEl.textContent = `남은 몬스터: ${aliveCount}`;
+    }
+
+    // ---------- 장비 모양 반영 ----------
+    function applyEquipVisuals() {
+      equip.armor.visible = stats.armorLv > 0;
+      equip.shield.visible = stats.shieldLv > 0;
+      equip.gun.visible = stats.gunLv > 0;
+      equip.boots.visible = stats.bootsLv > 0;
+      if (stats.swordLv > 0) {
+        blade.material = flameMat;
+        blade.scale.z = Math.min(1.4 + 0.1 * (stats.swordLv - 1), 2);
+      } else {
+        blade.material = bladeSteelMat;
+        blade.scale.z = 1;
+      }
+      blade.position.z = -0.28 - 0.55 * blade.scale.z;
+    }
+
+    // ---------- 아이템 줍기 ----------
+    function pickUp(type) {
+      let lv = 0, desc = '';
+      switch (type) {
+        case 'armor':
+          lv = ++stats.armorLv;
+          hp = maxHpStat();
+          desc = `최대 체력 ${maxHpStat()}, 체력 모두 회복`;
+          break;
+        case 'shield':
+          lv = ++stats.shieldLv;
+          desc = `받는 피해 ${Math.round(defenseStat() * 100)}% 감소`;
+          break;
+        case 'gun':
+          lv = ++stats.gunLv;
+          desc = lv === 1 ? 'F키로 원거리 공격' : `대포 공격력 ${stats.gunLv}, 더 빠른 연사`;
+          break;
+        case 'sword':
+          lv = ++stats.swordLv;
+          desc = `칼 공격력 ${attackStat()}`;
+          break;
+        case 'boots':
+          lv = ++stats.bootsLv;
+          desc = `이동 속도 ${speedStat().toFixed(1)}`;
+          break;
+        case 'potion':
+          hp = Math.min(hp + 50, maxHpStat());
+          desc = '체력 50 회복';
+          break;
+      }
+      applyEquipVisuals();
+      updateUI();
+      sfx('pickup');
+      const name = ITEM_INFO[type].name + (lv > 1 ? ` Lv.${lv}` : '');
+      showToast(`${name} 획득! ${desc}`);
+    }
+
+    function updateItems(dt, t) {
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.mesh.rotation.y += 2 * dt;
+        it.mesh.position.y = 0.9 + Math.sin(t * 3 + it.phase) * 0.15;
+        it.ring.material.opacity = 0.5 + Math.sin(t * 4 + it.phase) * 0.25;
+        if (!canAct()) continue;
+        const d = Math.hypot(player.position.x - it.group.position.x, player.position.z - it.group.position.z);
+        if (d < 1.1) {
+          pickUp(it.type);
+          burst(it.group.position, ITEM_INFO[it.type].color, 14, 0.9);
+          scene.remove(it.group);
+          items.splice(i, 1);
+        }
+      }
+    }
+
+    // ---------- 칼 공격 ----------
+    const SWING_TIME = 0.22;
+    let swingT = -1, attackCd = 0, hitDone = true;
+
+    function attack() {
+      if (!canAct() || attackCd > 0) return;
+      swingT = 0;
+      attackCd = 0.45;
+      hitDone = false;
+      sfx('swing');
+    }
+
+    function doHit() {
+      const fx = -Math.sin(player.rotation.y), fz = -Math.cos(player.rotation.y);
+      let hitAny = false;
+      for (const m of monsters) {
+        if (!m.alive) continue;
+        const dx = m.group.position.x - player.position.x;
+        const dz = m.group.position.z - player.position.z;
+        const dist = Math.hypot(dx, dz) || 1e-4;
+        if (dist > reachStat() + m.r) continue;
+        if (m.group.position.y > 2) continue; // 점프 중인 대장은 칼이 닿지 않음
+        const dot = (dx * fx + dz * fz) / dist;
+        if (dot < 0.3 && dist > m.r + 0.8) continue;
+        hitAny = true;
+        damageMonster(m, attackStat(), dx / dist, dz / dist, 7);
+      }
+      if (hitAny) sfx('hit');
+    }
+
+    function updateSword(dt) {
+      attackCd -= dt;
+      if (swingT >= 0) {
+        swingT += dt;
+        const k = Math.min(swingT / SWING_TIME, 1);
+        const ease = 1 - (1 - k) * (1 - k);
+        swordPivot.rotation.y = -1.4 + 2.8 * ease;
+        sword.rotation.x = 0.1;
+        if (!hitDone && k > 0.35) { hitDone = true; doHit(); }
+        if (swingT > SWING_TIME + 0.08) swingT = -1;
+      } else {
+        const t = 1 - Math.exp(-10 * dt);
+        swordPivot.rotation.y = THREE.MathUtils.lerp(swordPivot.rotation.y, -0.4, t);
+        sword.rotation.x = THREE.MathUtils.lerp(sword.rotation.x, 0.5, t);
+      }
+    }
+
+    function damageMonster(m, dmg, nx, nz, power) {
+      if (!m.alive) return;
+      m.hp -= dmg;
+      m.hitFlash = 0.12;
+      m.aggro = true;
+      if (!m.final) m.kb.set((nx * power) / m.size, (nz * power) / m.size);
+      burst(m.group.position, m.mat.color, 5, 0.6 * m.size);
+      if (m.hp <= 0) killMonster(m);
+    }
+
+    function killMonster(m, silent = false) {
+      m.alive = false;
+      m.dying = m.final ? 1.2 : 0.35;
+      if (m.bar) m.bar.visible = false;
+      burst(m.group.position, m.mat.color, m.final ? 60 : 18, 0.6 * m.size);
+      aliveCount -= 1;
+
+      if (m.final) {
+        warnRing.visible = false;
+        bossBox.style.display = 'none';
+        for (const o of monsters) if (o.alive) killMonster(o, true);
+        aliveCount = 0;
+        updateUI();
+        shake = 0.8;
+        state = 'victory';
+        sfx('win');
+        showMessage('던전 정복!', '대장을 물리쳤어요! R키를 누르면 처음부터 다시 시작해요');
+        return;
+      }
+
+      updateUI();
+      if (silent) return;
+      sfx('kill');
+      const x = m.group.position.x, z = m.group.position.z;
+      if (aliveCount > 0) {
+        if (dropQueue.length) spawnItem(dropQueue.shift(), x, z);
+        else if (Math.random() < 0.3) {
+          const pool = [...EQUIP_TYPES, 'potion', 'potion', 'potion'];
+          spawnItem(pool[Math.floor(Math.random() * pool.length)], x, z);
+        }
+      }
+      if (aliveCount === 0 && currentDungeon < LAST_DUNGEON) openDoor();
+    }
+
+    function hurtPlayer(rawDamage, nx, nz) {
+      hp = Math.max(hp - Math.round(rawDamage * (1 - defenseStat())), 0);
+      invuln = 1.0;
+      playerKb.set(nx * 9, nz * 9);
+      updateUI();
+      sfx('hurt');
+      hurtEl.style.opacity = 1;
+      setTimeout(() => (hurtEl.style.opacity = 0), 150);
+      if (hp <= 0) {
+        state = 'over';
+        warnRing.visible = false;
+        showMessage('Game Over', `R키를 누르면 던전 ${currentDungeon}에 다시 도전해요`);
+      }
+    }
+
+    function openDoor() {
+      state = 'won';
+      doorOpening = true;
+      sfx('door');
+      showMessage(`던전 ${currentDungeon} 클리어!`, '문이 열렸어요. 문 안으로 들어가면 다음 던전이에요!', 3);
+    }
+
+    function updateDoor(dt) {
+      if (!doorOpening) return;
+      door.position.y = Math.max(door.position.y - 1.6 * dt, -5.5);
+      if (door.position.y < -4) doorOpen = true;
+    }
+
+    // ---------- 대포 ----------
+    const bullets = [];
+    const bulletGeo = new THREE.SphereGeometry(0.12, 8, 6);
+    const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    const BULLET_SPEED = 18;
+    let shootCd = 0;
+    const tmpVec = new THREE.Vector3();
+
+    function shoot() {
+      if (!stats.gunLv || !canAct() || shootCd > 0) return;
+      shootCd = gunCooldown();
+      const fx = -Math.sin(player.rotation.y), fz = -Math.cos(player.rotation.y);
+      equip.gun.getWorldPosition(tmpVec);
+      const mesh = new THREE.Mesh(bulletGeo, bulletMat);
+      mesh.position.set(tmpVec.x + fx * 0.6, tmpVec.y, tmpVec.z + fz * 0.6);
+      scene.add(mesh);
+      bullets.push({ mesh, fx, fz, life: 1.2 });
+      sfx('shoot');
+    }
+
+    function updateBullets(dt) {
+      shootCd -= dt;
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        const p = b.mesh.position;
+        p.x += b.fx * BULLET_SPEED * dt;
+        p.z += b.fz * BULLET_SPEED * dt;
+        p.y = Math.max(p.y - 3 * dt, 0.7);
+        b.life -= dt;
+
+        let dead = b.life <= 0 || Math.abs(p.x) > 13.5 || p.z < WALL_Z || p.z > 15;
+        if (!dead) dead = obstacles.some((o) => Math.hypot(p.x - o.x, p.z - o.z) < o.r);
+        if (!dead) {
+          for (const m of monsters) {
+            if (!m.alive || m.group.position.y > 2) continue;
+            if (Math.hypot(m.group.position.x - p.x, m.group.position.z - p.z) < m.r + 0.15) {
+              damageMonster(m, stats.gunLv, b.fx, b.fz, 4);
+              sfx('hit');
+              dead = true;
+              break;
+            }
+          }
+        }
+        if (dead) removeBullet(i);
+      }
+    }
+    function removeBullet(i) {
+      const b = bullets[i];
+      burst(b.mesh.position, 0xffe066, 4, b.mesh.position.y);
+      scene.remove(b.mesh);
+      bullets.splice(i, 1);
+    }
+
+    // ---------- 파티클 ----------
+    const particleGeo = new THREE.SphereGeometry(0.08, 6, 4);
+    const particles = [];
+    function burst(pos, color, n, height) {
+      const mat = new THREE.MeshBasicMaterial({ color });
+      for (let i = 0; i < n; i++) {
+        const mesh = new THREE.Mesh(particleGeo, mat);
+        mesh.position.set(pos.x, height, pos.z);
+        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 3;
+        particles.push({ mesh, vel: new THREE.Vector3(Math.cos(a) * sp, 2 + Math.random() * 4, Math.sin(a) * sp), life: 0.6 });
+        scene.add(mesh);
+      }
+    }
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vel.y -= 12 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        if (p.mesh.position.y < 0.05) { p.mesh.position.y = 0.05; p.vel.multiplyScalar(0.5); }
+        p.life -= dt;
+        p.mesh.scale.setScalar(Math.max(p.life / 0.6, 0.01));
+        if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+      }
+    }
+
+    // ---------- 효과음 ----------
+    let actx = null;
+    const SOUNDS = {
+      swing:  ['triangle', 320, 120, 0.12, 0.06],
+      hit:    ['square', 200, 60, 0.12, 0.1],
+      hurt:   ['sawtooth', 160, 60, 0.25, 0.1],
+      kill:   ['square', 400, 900, 0.15, 0.07],
+      door:   ['sawtooth', 70, 35, 1.2, 0.1],
+      win:    ['triangle', 520, 1040, 0.6, 0.12],
+      pickup: ['sine', 660, 1320, 0.25, 0.12],
+      shoot:  ['square', 900, 200, 0.1, 0.06],
+      warn:   ['sawtooth', 220, 440, 0.5, 0.06],
+      slam:   ['sawtooth', 90, 30, 0.6, 0.15],
+      next:   ['sine', 440, 880, 0.4, 0.1],
+    };
+    function sfx(name) {
+      try {
+        actx ??= new AudioContext();
+        const [type, f1, f2, dur, vol] = SOUNDS[name];
+        const t = actx.currentTime;
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, t);
+        o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g).connect(actx.destination);
+        o.start(t);
+        o.stop(t + dur);
+      } catch { /* 소리가 안 돼도 게임은 계속 */ }
+    }
+
+    // =========================================================
+    // 던전 불러오기 (1 ~ 10)
+    // =========================================================
+    const loadingEl = document.getElementById('loading');
+    const showLoading = (text) => { loadingEl.textContent = text; loadingEl.style.display = 'flex'; };
+    const hideLoading = () => { loadingEl.style.display = 'none'; };
+
+    // 테마 적용: 실제 숲 사진(HDRI)을 배경·조명으로, 실사 텍스처를 바닥에
+    async function applyTheme(theme) {
+      for (const tc of torches) {
+        tc.light.color.setHex(theme.torch);
+        tc.flame.material.color.setHex(theme.torch);
+      }
+      renderer.toneMappingExposure = theme.exposure;
+      sun.intensity = theme.sun;
+      try {
+        const [{ tex, env }, groundTex] = await Promise.all([loadHDR(theme.hdri), loadPBR(theme.ground, 22)]);
+        if (skybox) scene.remove(skybox);
+        skybox = new GroundedSkybox(tex, SKY_HEIGHT, SKY_RADIUS);
+        skybox.position.y = SKY_HEIGHT - 0.05;
+        scene.add(skybox);
+        scene.environment = env;
+        scene.environmentIntensity = theme.env;
+        Object.assign(groundMat, groundTex);
+        groundMat.color.setHex(0xffffff);
+        groundMat.needsUpdate = true;
+      } catch (e) {
+        console.warn('사진 소재를 불러오지 못했어요', e);
+        groundMat.color.setHex(0x4a5a3a);
+        showToast('사진 배경을 불러오지 못했어요 (인터넷 연결을 확인해 주세요)');
+      }
+    }
+
+    // 다음 던전의 사진을 미리 받아 두기 (넘어갈 때 기다리는 시간 줄이기)
+    function preloadTheme(n) {
+      const theme = THEMES[n - 1];
+      if (!theme) return;
+      loadHDR(theme.hdri).catch(() => {});
+      loadPBR(theme.ground, 22).catch(() => {});
+    }
+
+    function clearDungeon() {
+      for (const m of monsters) { scene.remove(m.group); if (m.bar) scene.remove(m.bar); }
+      monsters.length = 0;
+      for (const it of items) scene.remove(it.group);
+      items.length = 0;
+      while (bullets.length) { scene.remove(bullets[0].mesh); bullets.shift(); }
+    }
+
+    function spawnDungeonMonsters(n) {
+      const theme = THEMES[n - 1];
+      const taken = [{ x: PLAYER_START.x, z: PLAYER_START.z }];
+
+      if (n === LAST_DUNGEON) {
+        // 10번째 던전: 대장 + 부하 4마리
+        taken.push({ x: 0, z: -9 });
+        createMonster({ x: 0, z: -9, size: 2.8, hp: 160, color: 0x3b1d4f, speed: 1.8, damage: 28, final: true, aggro: true });
+        for (let i = 0; i < 4; i++) {
+          const p = freeSpot(-12, 0, taken, 2);
+          createMonster({ x: p.x, z: p.z, size: 1, hp: 8, color: theme.mon[i % 4], speed: 3, damage: 18 });
+        }
+        return;
+      }
+
+      const count = 3 + n;            // 4 ~ 12마리
+      const hpBase = 2 + n;           // 3 ~ 11
+      const speed = 2.3 + n * 0.1;
+      const damage = 8 + n * 2;
+      for (let i = 0; i < count; i++) {
+        const p = freeSpot(-12.5, 1, taken, 1.8);
+        createMonster({ x: p.x, z: p.z, size: 1, hp: hpBase, color: theme.mon[i % 4], speed, damage });
+      }
+      // 던전마다 뿔 달린 정예 몬스터 1마리
+      const p = freeSpot(-12, -7, taken, 2.5);
+      createMonster({
+        x: p.x, z: p.z, size: 1.5, hp: Math.round(hpBase * 2.5),
+        color: theme.mon[0], speed: speed - 0.5, damage: damage + 8, elite: true,
+      });
+    }
+
+    function spawnDungeonItems(n) {
+      const taken = [{ x: PLAYER_START.x, z: PLAYER_START.z }];
+      if (n === 1) {
+        spawnItem('armor', -6.5, 8);
+        spawnItem('boots', 8.5, -1.5);
+        spawnItem('potion', 11, -5);
+        spawnItem('potion', -11.5, -7);
+        return;
+      }
+      const equipType = EQUIP_TYPES[Math.floor(Math.random() * EQUIP_TYPES.length)];
+      for (const type of [equipType, 'potion', n >= 6 ? 'potion' : null]) {
+        if (!type) continue;
+        const p = freeSpot(-12, 12, taken, 3);
+        spawnItem(type, p.x, p.z);
+      }
+    }
+
+    async function loadDungeon(n, isRetry = false) {
+      state = 'loading';
+      currentDungeon = n;
+      clearDungeon();
+      showLoading(`던전 ${n} · ${THEMES[n - 1].name} 불러오는 중...`);
+      await applyTheme(THEMES[n - 1]);
+      hideLoading();
+      preloadTheme(n + 1);
+
+      // 문 닫기
+      door.position.y = 0;
+      doorOpen = false;
+      doorOpening = false;
+      warnRing.visible = false;
+
+      // 플레이어 원위치
+      player.position.copy(PLAYER_START);
+      player.rotation.set(0, 0, 0);
+      playerBody.rotation.set(0, 0, 0);
+      playerKb.set(0, 0);
+      camYaw = 0;
+      invuln = 0;
+      swingT = -1;
+      shake = 0;
+
+      if (!isRetry) {
+        if (n > 1) hp = Math.min(hp + Math.round(maxHpStat() * 0.3), maxHpStat()); // 새 던전에 들어가면 체력 30% 회복
+        snapshot = { stats: { ...stats }, hp };
+      }
+
+      dropQueue = n === 1 ? ['sword', 'shield', 'gun', 'potion'] : [];
+      spawnDungeonMonsters(n);
+      spawnDungeonItems(n);
+      aliveCount = monsters.length;
+
+      bossBox.style.display = n === LAST_DUNGEON ? 'block' : 'none';
+      bossFill.style.width = '100%';
+
+      applyEquipVisuals();
+      updateUI();
+      updateCamera(0, true);
+      state = 'play';
+
+      if (n === LAST_DUNGEON) {
+        showMessage(`던전 ${n} · ${THEMES[n - 1].name}`, '대장이 나타났다! 빨간 원이 보이면 재빨리 피하세요!', 3.5);
+      } else {
+        showMessage(`던전 ${n}`, `${THEMES[n - 1].name} · 몬스터를 모두 처치하고 문을 열어라!`, 2.5);
+      }
+    }
+
+    function goNextDungeon() {
+      state = 'transition';
+      sfx('next');
+      fadeEl.style.opacity = 1;
+      setTimeout(async () => {
+        await loadDungeon(currentDungeon + 1);
+        fadeEl.style.opacity = 0;
+      }, 600);
+    }
+
+    function retryDungeon() {
+      state = 'transition';
+      fadeEl.style.opacity = 1;
+      setTimeout(async () => {
+        Object.assign(stats, snapshot.stats);
+        hp = snapshot.hp;
+        await loadDungeon(currentDungeon, true);
+        fadeEl.style.opacity = 0;
+      }, 600);
+    }
+
+    // =========================================================
+    // 창 크기 변경 + 루프
+    // =========================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 주소 뒤에 ?dungeon=10 처럼 붙이면 그 던전부터 시작 (테스트용)
+    const startDungeon = clamp(parseInt(new URLSearchParams(location.search).get('dungeon'), 10) || 1, 1, LAST_DUNGEON);
+    (async () => {
+      showLoading('숲을 불러오는 중... (처음 한 번은 조금 걸려요)');
+      try {
+        await loadModels();
+      } catch (e) {
+        console.warn('3D 스캔 소품을 불러오지 못했어요', e);
+      }
+      placeProps();
+      await loadDungeon(startDungeon);
+    })();
+
+    let last = performance.now();
+    function animate(now) {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      const t = now / 1000;
+      invuln = Math.max(invuln - dt, 0);
+
+      updatePlayer(dt);
+      updateSword(dt);
+      updateMonsters(dt, t);
+      updateItems(dt, t);
+      updateBullets(dt);
+      updateDoor(dt);
+      updateTorches(t);
+      updateParticles(dt);
+      updateCamera(dt);
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>자기소개 | AI 자동화를 배우는 직장인</title>
+  <link rel="stylesheet" href="../site.css">
+  <style>
+    :root {
+      --bg: #FBF7EF;
+      --surface: #FFFDF8;
+      --line: #F1EADD;
+      --text: #3B342C;
+      --muted: #7A6F62;
+      --accent: #C8875A;
+      --accent-soft: #F5E6D6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      word-break: keep-all;
+    }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 72px 24px 56px;
+    }
+
+    /* 상단 소개 */
+    header {
+      text-align: center;
+      margin-bottom: 64px;
+    }
+
+    .avatar {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 4px solid var(--surface);
+      box-shadow: 0 6px 20px rgba(120, 90, 50, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 36px;
+    }
+
+    .name {
+      font-size: 15px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .tagline {
+      font-size: clamp(28px, 5.2vw, 40px);
+      font-weight: 800;
+      line-height: 1.4;
+      letter-spacing: -0.03em;
+    }
+
+    .tagline em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    /* 섹션 공통 */
+    section { margin-bottom: 56px; }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.85;
+    }
+
+    /* 관심 분야 카드 */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 32px 28px;
+      box-shadow: 0 4px 16px rgba(120, 90, 50, 0.05);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 28px rgba(120, 90, 50, 0.14);
+      border-color: var(--accent-soft);
+    }
+
+    .card .icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+
+    /* 연락처 */
+    .contact {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 32px 28px;
+      box-shadow: 0 4px 16px rgba(120, 90, 50, 0.05);
+    }
+
+    .contact p {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 20px;
+    }
+
+    .contact ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .contact a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14.5px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .contact a:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body class="has-topnav">
+  <!-- 공통 메뉴 (모든 페이지 동일) -->
+  <nav class="topnav">
+    <div class="inner">
+      <a class="logo" href="../index.html">🌱 <span class="full">내 작품 포트폴리오</span></a>
+      <ul class="menu">
+        <li><a href="../index.html">홈</a></li>
+        <li><a href="../my-arcade/game.html">벽돌깨기</a></li>
+        <li><a href="../my-arcade/home-3d.html">우리 집 3D</a></li>
+        <li><a href="../3d/world.html">던전 RPG</a></li>
+        <li><a href="intro.html" aria-current="page">자기소개</a></li>
+        <li><a href="../index.html#guestbook">방명록</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="wrap">
+
+    <!-- 상단 한 줄 소개 -->
+    <header>
+      <div class="avatar" aria-hidden="true">🌱</div>
+      <p class="name">홍길동 · 마케팅팀 직장인</p>
+      <h1 class="tagline">코드는 몰라도, <em>반복 업무는 AI에게</em> 맡기는 법을 배우고 있어요.</h1>
+    </header>
+
+    <!-- 관심 분야 카드 -->
+    <section>
+      <h2>관심 분야</h2>
+      <div class="cards">
+        <article class="card">
+          <div class="icon" aria-hidden="true">⚙️</div>
+          <h3>업무 자동화</h3>
+          <p>매주 반복되는 보고서 정리, 메일 분류 같은 일을 노코드 도구와 AI로 줄여보고 있어요.</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">💬</div>
+          <h3>AI 활용 글쓰기</h3>
+          <p>회의록 요약, 기획안 초안 작성처럼 문서 업무를 AI와 함께 더 빠르고 정확하게 하는 법을 익히는 중입니다.</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">📊</div>
+          <h3>데이터 정리</h3>
+          <p>흩어진 엑셀 데이터를 깔끔하게 정리하고, 한눈에 보이는 요약을 만드는 것에 관심이 많아요.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 연락처 -->
+    <section>
+      <h2>연락처</h2>
+      <div class="contact">
+        <p>비개발자끼리 AI 자동화 경험을 나누고 싶어요. 편하게 연락 주세요!</p>
+        <ul>
+          <li><a href="mailto:your-email@example.com">✉️ your-email@example.com</a></li>
+          <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener">💼 LinkedIn</a></li>
+          <li><a href="https://blog.naver.com/" target="_blank" rel="noopener">📝 블로그</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>© 2026 홍길동 · 오늘도 한 걸음씩 배우는 중</footer>
+  </div>
+</body>
+</html>
